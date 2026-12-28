@@ -14,7 +14,7 @@ const EPISODE_PATHS = {
 const json = (data, status=200, extra={}) => Response.json(data,{status,headers:{"cache-control":"public, max-age=60",...extra}});
 function headers(env){const h={"accept":"application/json"};if(env.DRAMABOS_API_KEY)h.authorization=`Bearer ${env.DRAMABOS_API_KEY}`;return h;}
 async function providerFetch(path,env,cacheTtl=90){
-  const response=await fetch(API_BASE+path,{headers:headers(env),cf:{cacheTtl,cacheEverything:true}});
+  const response=await fetch(API_BASE+path,{headers:headers(env),cf:{cacheTtl}});
   const raw=await response.text();
   let data;try{data=JSON.parse(raw);}catch{throw new Error(`Provider returned non-JSON response (HTTP ${response.status}).`);}
   if(!response.ok){const message=data?.message||data?.error||`DramaBos returned HTTP ${response.status}.`;throw new Error(message);}
