@@ -16,7 +16,7 @@ async function requestItems(url,loadingText){
     render();
     if(!state.items.length)catalog.innerHTML='<div class="empty">The API responded, but no titles were returned for this request.</div>';
   }catch(error){
-    catalog.innerHTML=`<div class="empty">${esc(error.message)}. Check the Worker health endpoint and your DramaBos API key.</div>`;
+    catalog.innerHTML=`<div class="empty">${esc(error.message)}. Check the Worker health endpoint and your APIShort API key.</div>`;
     $("#result-count").textContent="Catalogue unavailable";
   }
 }
@@ -27,7 +27,7 @@ async function loadCatalog(){
 async function search(){
   const q=state.query.trim();
   if(q.length<2){await loadCatalog();return;}
-  await requestItems(`/api/search?provider=${encodeURIComponent(state.provider)}&q=${encodeURIComponent(q)}`,"Searching DramaBos…");
+  await requestItems(`/api/search?provider=${encodeURIComponent(state.provider)}&q=${encodeURIComponent(q)}`,"Searching APIShort…");
 }
 let timer;
 $("#search").addEventListener("input",e=>{state.query=e.target.value;clearTimeout(timer);timer=setTimeout(search,450);});
