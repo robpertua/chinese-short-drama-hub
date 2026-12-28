@@ -1,26 +1,40 @@
 # DramaShort — Chinese Short Drama Hub
 
-Responsive catalogue starter for discovering Chinese short dramas. Includes title search, genre filters, a drama detail modal, a Cloudflare Worker API and a basic episode player.
+Responsive short-drama discovery catalogue powered by a Cloudflare Worker and the DramaBos API.
 
-## Current status
-The catalogue contains clearly labelled demo entries only. It does not include real drama episodes or stream URLs. Connect a legitimate provider before publishing real titles.
+## Current integration
+- Provider search: DramaBox, ReelShort, StarShort, ShortMax, FlickReels, DramaBite, FreeReels, Melolo and HappyShort.
+- Drama details and episode lists.
+- Episode lock status where the upstream provider supplies it.
+- API credentials are read by the Worker only; they are never included in browser JavaScript.
+- Video playback is intentionally not enabled until the relevant content owner/provider confirms that embedding or distribution is authorized.
 
-## Run locally
-Serve the project root with a static web server and run the Worker with Wrangler. The frontend requests `/api/catalog`.
+## Configure DramaBos
+The Worker calls `https://dramabos.live`. The public documentation currently describes a free tier of 1,000 requests/month. Its homepage and API docs differ on whether an API key is required, so test the public no-key mode first. If your account requires a key, add it as a Cloudflare Worker secret named `DRAMABOS_API_KEY` (never commit it to GitHub).
 
-## Cloudflare
-Deploy with Wrangler after reviewing `wrangler.toml`. Configure `CATALOG_API_URL` and optionally `CATALOG_API_TOKEN` as Worker variables/secrets only for a provider whose terms permit the intended use.
-
-## Provider data shape
-The Worker expects an array, or an object with an `items` array. Each drama can use:
-```json
-{"id":"unique-id","title":"Drama title","genre":["Romance"],"year":2026,"description":"Synopsis","poster":"https://example.com/poster.jpg","tag":"New","episodes":12,"episodes_list":[{"title":"Episode 1","stream_url":"https://authorized-provider.example/episode.m3u8"}]}
+With Wrangler:
+```sh
+npx wrangler secret put DRAMABOS_API_KEY
 ```
+Paste the key when prompted. Or add a Worker secret with the same name in the Cloudflare dashboard.
 
-Only use stream URLs that the provider authorizes for embedding or distribution. Do not bypass logins, subscriptions, DRM, age gates or regional restrictions. Confirm poster, metadata and video rights, attribution requirements, rate limits and API stability before integration. Free API access does not automatically grant content redistribution rights.
+## API routes
+- `GET /api/health`
+- `GET /api/search?provider=dramabox&q=love`
+- `GET /api/detail?provider=dramabox&id=DRAMA_ID`
+- `GET /api/episodes?provider=dramabox&id=DRAMA_ID`
 
-## Next steps
-1. Select and verify a provider and its current API documentation.
-2. Build a provider adapter that maps its response into the schema above.
-3. Test playback, mobile behavior, availability and error handling.
-4. Replace demo data before public launch.
+Supported provider values: `dramabox`, `reelshort`, `starshort`, `shortmax`, `flickreels`, `dramabite`, `freereels`, `melolo`, `happyshort`.
+
+## Deployment
+Deploy the Worker with Wrangler from the repository root. The `wrangler.toml` file serves static assets and routes `/api/*` through `worker/index.js`.
+
+## Rights and content restrictions
+DramaBos states that third-party drama titles, descriptions, images and streams belong to their respective copyright owners. An API listing or stream URL is not, by itself, proof that a site owner has permission to publicly embed or redistribute that content. Do not bypass login, subscription, DRM, age, or regional restrictions. Confirm permissions with the provider and relevant rights holders before enabling playback or public distribution.
+
+## API references
+- https://dramabos.live/docs/
+- https://dramabos.live/docs/search-api/
+- https://dramabos.live/docs/drama-api/
+- https://dramabos.live/docs/episode-api/
+- https://dramabos.live/terms-of-service/
