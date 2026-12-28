@@ -2,24 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101018"><meta name="description" content="Discover Chinese short dramas, browse genres and explore episode listings.">
+<meta name="theme-color" content="#101018"><meta name="description" content="Discover Chinese short dramas from multiple platforms. Search drama titles, browse episode information and explore genres.">
 <link rel="canonical" href="https://chinese-short-drama-hub.pages.dev/"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta property="og:type" content="website"><meta property="og:title" content="DramaShort — Chinese Short Dramas"><meta property="og:description" content="Discover Chinese short dramas and browse episode listings.">
+<meta property="og:type" content="website"><meta property="og:title" content="DramaShort — Chinese Short Dramas"><meta property="og:description" content="Discover Chinese short dramas and explore episode listings.">
 <title>DramaShort — Chinese Short Dramas</title><link rel="stylesheet" href="/styles.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"DramaShort","description":"Discover Chinese short dramas","potentialAction":{"@type":"SearchAction","target":"/?q={search_term_string}","query-input":"required name=search_term_string"}}</script>
-</head>
-<body>
-<header class="topbar"><a class="brand" href="/" aria-label="DramaShort home"><span class="brand-mark">D</span> DramaShort</a><nav><a href="#discover">Discover</a><a href="#latest">Latest</a></nav></header>
-<main>
-<section class="hero"><div class="hero-copy"><p class="eyebrow">YOUR SHORT-DRAMA HUB</p><h1>Big stories.<br><span>Short episodes.</span></h1><p>Explore Chinese short dramas by title and genre. Open a drama to view its available episode information.</p><a class="primary-link" href="#discover">Explore dramas <span>→</span></a></div><div class="hero-art" aria-hidden="true"><div class="art-card art-back">短剧</div><div class="art-card art-front"><span>DRAMA</span><b>精彩<br>继续</b></div></div></section>
-<section id="discover" class="section"><div class="section-heading"><div><p class="eyebrow">FIND YOUR NEXT WATCH</p><h2>Discover dramas</h2></div><span id="result-count" class="muted"></span></div>
+</head><body>
+<header class="topbar"><a class="brand" href="/" aria-label="DramaShort home"><span class="brand-mark">D</span> DramaShort</a><nav><a href="#discover">Discover</a><a href="#latest">About</a></nav></header>
+<main><section class="hero"><div class="hero-copy"><p class="eyebrow">YOUR SHORT-DRAMA HUB</p><h1>Big stories.<br><span>Short episodes.</span></h1><p>Find Chinese short dramas across multiple platforms. Search titles and check episode availability in one place.</p><a class="primary-link" href="#discover">Explore dramas <span>→</span></a></div><div class="hero-art" aria-hidden="true"><div class="art-card art-back">短剧</div><div class="art-card art-front"><span>DRAMA</span><b>精彩<br>继续</b></div></div></section>
+<section id="discover" class="section"><div class="section-heading"><div><p class="eyebrow">FIND YOUR NEXT WATCH</p><h2>Discover dramas</h2></div><span id="result-count" class="muted">0 results</span></div>
 <div class="search-row"><label class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Search drama titles..." autocomplete="off"></label><button id="clear-search" class="quiet-button" type="button">Clear</button></div>
-<div id="genres" class="genre-list" aria-label="Filter by genre"><button class="genre active" data-genre="All">All</button></div>
-<div id="catalog" class="catalog"><div class="loading">Loading catalogue…</div></div>
-</section>
-<section id="latest" class="note-section"><p class="eyebrow">A NOTE ABOUT AVAILABILITY</p><h2>One place to explore.</h2><p>Episode playback will be enabled only for sources that permit embedding or distribution. Availability can vary by title and region.</p></section>
-</main>
+<div class="provider-row"><label for="provider">Source platform</label><select id="provider"><option value="dramabox">DramaBox</option><option value="reelshort">ReelShort</option><option value="starshort">StarShort</option><option value="shortmax">ShortMax</option><option value="flickreels">FlickReels</option><option value="dramabite">DramaBite</option><option value="freereels">FreeReels</option><option value="melolo">Melolo</option><option value="happyshort">HappyShort</option></select></div>
+<div id="catalog" class="catalog"><div class="empty">Enter at least two characters to search the catalogue.</div></div></section>
+<section id="latest" class="note-section"><p class="eyebrow">ABOUT THE CATALOGUE</p><h2>Explore across platforms.</h2><p>Drama listings and episode availability are provided by external sources. Video playback will be added only where the relevant content owner or provider authorizes embedding or distribution.</p></section></main>
 <footer><a class="brand" href="/"><span class="brand-mark">D</span> DramaShort</a><span>Independent discovery catalogue. Content belongs to its respective owners.</span></footer>
 <div id="drama-modal" class="modal" hidden><div class="modal-backdrop" data-close></div><section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modal-title"><button class="modal-close" data-close aria-label="Close">×</button><div id="modal-content"></div></section></div>
-<script src="/app.js" defer></script>
-</body></html>
+<script src="/app.js" defer></script></body></html>
