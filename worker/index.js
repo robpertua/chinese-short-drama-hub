@@ -1,148 +1,76 @@
-const API_BASE = "https://dramabos.live";
-const PROVIDERS = new Set(["dramabox","reelshort","starshort","shortmax","flickreels","dramabite","freereels","melolo","happyshort"]);
-const EPISODE_PATHS = {
-  dramabox: id => `/dramabox/api/v1/episodes/${encodeURIComponent(id)}`,
-  reelshort: id => `/reelshort/api/v1/episodes/${encodeURIComponent(id)}`,
-  starshort: id => `/starshort/api/v1/episodes/${encodeURIComponent(id)}`,
-  shortmax: id => `/shortmax/api/v1/episodes/${encodeURIComponent(id)}`,
-  flickreels: id => `/flickreels/api/flickreels/allepisode?id=${encodeURIComponent(id)}`,
-  dramabite: id => `/dramabite/api/v1/episodes/${encodeURIComponent(id)}`,
-  freereels: id => `/freereels/api/v1/episodes/${encodeURIComponent(id)}`,
-  melolo: id => `/melolo/api/v1/episodes/${encodeURIComponent(id)}`,
-  happyshort: id => `/happyshort/api/v1/episodes/${encodeURIComponent(id)}`
-};
-const cacheHeaders = {"cache-control":"public, max-age=60"};
-const json = (data, status=200) => Response.json(data,{status,headers:cacheHeaders});
-function providerHeaders(env) {
-  const headers = {accept:"application/json"};
-  if (env.DRAMABOS_API_KEY) headers.authorization = `Bearer ${env.DRAMABOS_API_KEY}`;
-  return headers;
+const API_BASE="https://apishort.com/v1";
+const PROVIDERS=new Set(["dramabox","shortmax","flextv"]);
+const json=(data,status=200)=>Response.json(data,{status,headers:{"cache-control":"no-store"}});
+const getKey=env=>env.API_SHORT_API_KEY||env.DRAMABOS_API_KEY||"";
+function apiPath(provider,action,{q="",id="",page=1}={}){
+ const lang="en";
+ if(provider==="dramabox"){
+  if(action==="catalog")return `/dramabox/api/dramabox/trending?lang=${lang}`;
+  if(action==="search")return `/dramabox/api/dramabox/search?query=${encodeURIComponent(q)}&lang=${lang}`;
+  if(action==="detail")return `/dramabox/api/dramabox/detail?bookId=${encodeURIComponent(id)}&lang=${lang}`;
+  if(action==="episodes")return `/dramabox/api/dramabox/allepisode?bookId=${encodeURIComponent(id)}`;
+ }
+ if(provider==="shortmax"){
+  if(action==="catalog")return `/shortmax/api/v1/popular?lang=${lang}&page=${page}`;
+  if(action==="search")return `/shortmax/api/v1/search?lang=${lang}&q=${encodeURIComponent(q)}`;
+  if(action==="detail")return `/shortmax/api/v1/detail/${encodeURIComponent(id)}?lang=${lang}`;
+  if(action==="episodes")return `/shortmax/api/v1/alleps/${encodeURIComponent(id)}?lang=${lang}`;
+ }
+ if(provider==="flextv"){
+  if(action==="catalog")return `/flextv/api/drama/popular?page=${page}&lang=${lang}`;
+  if(action==="search")return `/flextv/api/drama/search?keyword=${encodeURIComponent(q)}&page=${page}&lang=${lang}`;
+  if(action==="detail")return `/flextv/api/drama/detail?series_id=${encodeURIComponent(id)}&lang=${lang}`;
+  if(action==="episodes")return `/flextv/api/allepisodes?id=${encodeURIComponent(id)}&lang=${lang}`;
+ }
+ throw new Error("No API route configured for this provider/action.");
 }
-async function providerFetch(path, env, cacheTtl=60) {
-  if (!env.DRAMABOS_API_KEY) {
-    const error = new Error("DramaBos API key is not configured. Add DRAMABOS_API_KEY as a Cloudflare Worker secret.");
-    error.status = 503;
-    throw error;
-  }
-  const response = await fetch(API_BASE + path, {
-    headers: providerHeaders(env),
-    cf: {cacheTtl}
-  });
-  const raw = await response.text();
-  let data;
-  try { data = JSON.parse(raw); }
-  catch { throw new Error(`DramaBos returned a non-JSON response (HTTP ${response.status}).`); }
-  if (!response.ok) {
-    const error = new Error(data?.message || data?.error || `DramaBos returned HTTP ${response.status}.`);
-    error.status = response.status === 401 || response.status === 403 ? 502 : response.status;
-    throw error;
-  }
-  if (data?.status === false) throw new Error(data.message || data.error || "DramaBos reported an API error.");
-  return data;
+async function apiFetch(path,env){
+ const key=getKey(env);
+ if(!key){const e=new Error("APIShort key missing. Add API_SHORT_API_KEY, or keep the existing DRAMABOS_API_KEY secret.");e.status=503;throw e;}
+ const response=await fetch(API_BASE+path,{headers:{accept:"application/json","X-API-Key":key}});
+ const raw=await response.text();let data;
+ try{data=JSON.parse(raw);}catch{throw new Error(`APIShort returned non-JSON data (HTTP ${response.status}).`);}
+ if(!response.ok){const e=new Error(data?.message||data?.error||`APIShort HTTP ${response.status}`);e.status=response.status;throw e;}
+ if(data?.success===false||data?.status===false)throw new Error(data.message||data.error||"APIShort reported an error.");
+ return data;
 }
-function resultsArray(data) {
-  if (Array.isArray(data)) return data;
-  for (const key of ["results","items","dramas","episodes"]) {
-    if (Array.isArray(data?.[key])) return data[key];
-  }
-  if (Array.isArray(data?.data)) return data.data;
-  if (Array.isArray(data?.data?.results)) return data.data.results;
-  if (Array.isArray(data?.data?.items)) return data.data.items;
-  if (Array.isArray(data?.sections)) return data.sections.flatMap(section => Array.isArray(section.items) ? section.items : []);
-  return [];
+function arrayFrom(v){
+ if(Array.isArray(v))return v;
+ for(const k of ["results","items","list","dramas","books","episodes","records"])if(Array.isArray(v?.[k]))return v[k];
+ if(Array.isArray(v?.data))return v.data;
+ if(Array.isArray(v?.data?.list))return v.data.list;
+ if(Array.isArray(v?.data?.results))return v.data.results;
+ if(Array.isArray(v?.data?.items))return v.data.items;
+ if(Array.isArray(v?.data?.episodes))return v.data.episodes;
+ if(Array.isArray(v?.sections))return v.sections.flatMap(arrayFrom);
+ return [];
 }
-function normalizeDrama(item, provider) {
-  const genres = item.genre ?? item.genres ?? [];
-  const genre = Array.isArray(genres) ? genres : String(genres || "").split(/[,|]/).map(x => x.trim()).filter(Boolean);
-  return {
-    id: String(item.id ?? item.code ?? item.dramaId ?? ""),
-    provider: item.source || item.provider || provider,
-    title: item.title || item.name || "Untitled drama",
-    poster: item.cover || item.poster || item.thumbnail || "",
-    description: item.synopsis || item.desc || item.description || "",
-    genre,
-    episodes: Number(item.episodes ?? item.episodeCount ?? item.totalEpisodes ?? 0),
-    year: item.year || "",
-    rating: item.rating || "",
-    language: item.language || ""
-  };
+function unwrap(v){return v?.data&&!Array.isArray(v.data)?v.data:v?.drama||v?.result||v;}
+function normalizeDrama(x,p){
+ const g=x.genre??x.genres??x.category??[];
+ return {id:String(x.bookId??x.series_id??x.seriesId??x.id??x.code??x.dramaId??""),provider:p,title:x.bookName??x.series_name??x.seriesName??x.title??x.name??"Untitled drama",poster:x.coverWap??x.cover??x.cover_url??x.poster??x.thumbnail??x.image??"",description:x.introduction??x.synopsis??x.desc??x.description??"",genre:Array.isArray(g)?g:String(g||"").split(/[,|]/).filter(Boolean),episodes:Number(x.chapterCount??x.episodeCount??x.totalEpisodes??x.episodes??0),year:x.year||"",rating:x.score??x.rating??""};
 }
-function normalizeEpisode(item, index) {
-  const lockedValue = item.locked ?? item.isLocked ?? item.is_locked;
-  const durationRaw = item.duration ?? 0;
-  let duration = Number(durationRaw);
-  if (!Number.isFinite(duration)) {
-    const parts = String(durationRaw).split(":").map(Number);
-    duration = parts.length === 2 && parts.every(Number.isFinite) ? parts[0] * 60 + parts[1] : 0;
-  }
-  return {
-    number: Number(item.number ?? item.episode ?? item.ep ?? index + 1),
-    title: item.title || item.name || `Episode ${index + 1}`,
-    thumbnail: item.thumbnail || item.cover || "",
-    duration,
-    locked: typeof lockedValue === "boolean" ? lockedValue : null
-  };
+function normalizeEpisode(x,i){
+ const locked=x.locked??x.isLocked??x.is_locked;
+ return {number:Number(x.chapterIndex??x.episodeNo??x.episode??x.number??i+1),title:x.chapterName??x.episodeName??x.title??x.name??`Episode ${i+1}`,thumbnail:x.cover??x.thumbnail??x.image??"",locked:typeof locked==="boolean"?locked:null,duration:Number(x.duration||0)};
 }
-function errorResponse(error, provider) {
-  const status = Number(error?.status) || 502;
-  return json({error:String(error?.message || "Unknown provider error").slice(0,240),provider,source:"DramaBos"},status);
-}
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
-    if (request.method === "OPTIONS") {
-      return new Response(null,{headers:{
-        "access-control-allow-origin":"*",
-        "access-control-allow-methods":"GET,OPTIONS",
-        "access-control-allow-headers":"content-type"
-      }});
-    }
-    if (request.method !== "GET") return json({error:"Method not allowed"},405);
-    if (url.pathname === "/api/health") {
-      return json({ok:true,service:"DramaShort API",provider:"DramaBos",configured:Boolean(env.DRAMABOS_API_KEY)});
-    }
-    const allowed = ["/api/catalog","/api/search","/api/detail","/api/episodes"];
-    if (!allowed.includes(url.pathname)) return json({error:"Not found"},404);
-    const provider = (url.searchParams.get("provider") || (url.pathname === "/api/catalog" ? "shortmax" : "dramabox")).toLowerCase();
-    if (!PROVIDERS.has(provider)) return json({error:"Unsupported provider."},400);
-    try {
-      if (url.pathname === "/api/catalog") {
-        const page = Math.max(1,Math.min(20,Number(url.searchParams.get("page") || 1)));
-        const path = provider === "shortmax"
-          ? `/shortmax/api/v1/home?lang=en&page=${page}`
-          : provider === "flickreels"
-            ? "/flickreels/api/flickreels/trending?lang=en"
-            : `/${provider}/api/v1/search?keyword=trending&page=${page}`;
-        const payload = await providerFetch(path,env,120);
-        const items = resultsArray(payload).map(item => normalizeDrama(item,provider)).filter(item => item.id && item.title);
-        return json({items,provider,page,source:"DramaBos",sections:Array.isArray(payload.sections)?payload.sections.map(s=>s.title):[]});
-      }
-      if (url.pathname === "/api/search") {
-        const q = (url.searchParams.get("q") || "").trim();
-        if (q.length < 2) return json({items:[],message:"Enter at least two characters to search."});
-        const page = Math.max(1,Math.min(20,Number(url.searchParams.get("page") || 1)));
-        const path = provider === "shortmax" ? `/shortmax/api/v1/search?q=${encodeURIComponent(q)}`
-          : provider === "flickreels" ? `/flickreels/api/flickreels/search?q=${encodeURIComponent(q)}`
-          : `/${provider}/api/v1/search?keyword=${encodeURIComponent(q)}&page=${page}`;
-        const payload = await providerFetch(path,env);
-        const items = resultsArray(payload).map(item => normalizeDrama(item,provider)).filter(item => item.id && item.title);
-        return json({items,provider,query:q,page,hasMore:Boolean(payload.hasMore),source:"DramaBos"});
-      }
-      const id = (url.searchParams.get("id") || "").trim();
-      if (!id || id.length > 180) return json({error:"A valid drama ID is required."},400);
-      if (url.pathname === "/api/detail") {
-        const path = provider === "shortmax" ? `/shortmax/api/v1/detail/${encodeURIComponent(id)}`
-          : provider === "flickreels" ? `/flickreels/api/flickreels/detail?id=${encodeURIComponent(id)}`
-          : `/${provider}/api/v1/detail/${encodeURIComponent(id)}`;
-        const payload = await providerFetch(path,env);
-        const item = payload.drama || payload.data?.drama || payload.data || payload;
-        return json({drama:normalizeDrama(item,provider),provider,source:"DramaBos"});
-      }
-      const payload = await providerFetch(EPISODE_PATHS[provider](id),env);
-      const episodes = resultsArray(payload).map(normalizeEpisode);
-      return json({dramaId:id,provider,totalEpisodes:Number(payload.totalEpisodes || payload.data?.totalEpisodes || episodes.length),episodes,source:"DramaBos"});
-    } catch (error) {
-      return errorResponse(error,provider);
-    }
-  }
-};
+export default {async fetch(request,env){
+ const u=new URL(request.url);
+ if(request.method==="OPTIONS")return new Response(null,{headers:{"access-control-allow-origin":"*","access-control-allow-methods":"GET,OPTIONS","access-control-allow-headers":"content-type"}});
+ if(request.method!=="GET")return json({error:"Method not allowed"},405);
+ if(u.pathname==="/api/health")return json({ok:true,service:"DramaShort API",provider:"APIShort",configured:Boolean(getKey(env)),supportedProviders:[...PROVIDERS]});
+ const actions={"/api/catalog":"catalog","/api/search":"search","/api/detail":"detail","/api/episodes":"episodes"},action=actions[u.pathname];
+ if(!action)return json({error:"Not found"},404);
+ const provider=(u.searchParams.get("provider")||"dramabox").toLowerCase();
+ if(!PROVIDERS.has(provider))return json({error:"Supported providers: DramaBox, ShortMax and FlexTV."},400);
+ const q=(u.searchParams.get("q")||"").trim(),id=(u.searchParams.get("id")||"").trim(),page=Math.max(1,Math.min(30,Number(u.searchParams.get("page")||1)));
+ if(action==="search"&&q.length<2)return json({items:[],message:"Enter at least two characters to search."});
+ if((action==="detail"||action==="episodes")&&(!id||id.length>180))return json({error:"A valid drama ID is required."},400);
+ try{
+  const payload=await apiFetch(apiPath(provider,action,{q,id,page}),env);
+  if(action==="detail")return json({drama:normalizeDrama(unwrap(payload),provider),provider,source:"APIShort"});
+  if(action==="episodes"){const episodes=arrayFrom(payload).map(normalizeEpisode);return json({dramaId:id,provider,totalEpisodes:Number(payload.totalEpisodes??payload.data?.totalEpisodes??episodes.length),episodes,source:"APIShort"});}
+  const raw=arrayFrom(payload),items=raw.map(x=>normalizeDrama(x,provider)).filter(x=>x.id&&x.title);
+  return json({items,provider,page,query:q||undefined,source:"APIShort",rawCount:raw.length});
+ }catch(e){return json({error:String(e?.message||"Unknown APIShort error").slice(0,240),provider,source:"APIShort"},Number(e?.status)||502);}
+}};
