@@ -2,6 +2,7 @@ const API_BASE="https://apishort.com/v1";
 const PROVIDERS=new Set(["dramabox","shortmax","flextv"]);
 const json=(data,status=200)=>Response.json(data,{status,headers:{"cache-control":"no-store"}});
 const getKey=env=>env.API_SHORT_API_KEY||env.DRAMABOS_API_KEY||"";
+const getKeySource=env=>env.API_SHORT_API_KEY?"API_SHORT_API_KEY":env.DRAMABOS_API_KEY?"DRAMABOS_API_KEY":null;
 function apiPath(provider,action,{q="",id="",page=1}={}){
  const lang="en";
  if(provider==="dramabox"){
@@ -29,7 +30,12 @@ async function apiFetch(path,env){
  if(!key){const e=new Error("APIShort key missing. Add API_SHORT_API_KEY, or keep the existing DRAMABOS_API_KEY secret.");e.status=503;throw e;}
  const response=await fetch(API_BASE+path,{headers:{accept:"application/json","X-API-Key":key}});
  const raw=await response.text();let data;
- try{data=JSON.parse(raw);}catch{throw new Error(`APIShort returned non-JSON data (HTTP ${response.status}).`);}
+ const contentType=response.headers.get("content-type")||"unknown content type";
+ try{data=JSON.parse(raw);}catch{
+  const preview=raw.replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim().slice(0,180);
+  const e=new Error(`APIShort returned non-JSON data (HTTP ${response.status}; ${contentType})${preview?`: ${preview}`:""}`);
+  e.status=502;e.upstreamStatus=response.status;e.upstreamContentType=contentType;throw e;
+ }
  if(!response.ok){const e=new Error(data?.message||data?.error||`APIShort HTTP ${response.status}`);e.status=response.status;throw e;}
  if(data?.success===false||data?.status===false)throw new Error(data.message||data.error||"APIShort reported an error.");
  return data;
@@ -58,7 +64,7 @@ export default {async fetch(request,env){
  const u=new URL(request.url);
  if(request.method==="OPTIONS")return new Response(null,{headers:{"access-control-allow-origin":"*","access-control-allow-methods":"GET,OPTIONS","access-control-allow-headers":"content-type"}});
  if(request.method!=="GET")return json({error:"Method not allowed"},405);
- if(u.pathname==="/api/health")return json({ok:true,service:"DramaShort API",provider:"APIShort",configured:Boolean(getKey(env)),supportedProviders:[...PROVIDERS]});
+ if(u.pathname==="/api/health")return json({ok:true,service:"DramaShort API",provider:"APIShort",configured:Boolean(getKey(env)),keySource:getKeySource(env),keyCheck:"Presence only; authentication is checked when a provider endpoint is requested.",supportedProviders:[...PROVIDERS]});
  const actions={"/api/catalog":"catalog","/api/search":"search","/api/detail":"detail","/api/episodes":"episodes"},action=actions[u.pathname];
  if(!action)return json({error:"Not found"},404);
  const provider=(u.searchParams.get("provider")||"dramabox").toLowerCase();
@@ -72,5 +78,5 @@ export default {async fetch(request,env){
   if(action==="episodes"){const episodes=arrayFrom(payload).map(normalizeEpisode);return json({dramaId:id,provider,totalEpisodes:Number(payload.totalEpisodes??payload.data?.totalEpisodes??episodes.length),episodes,source:"APIShort"});}
   const raw=arrayFrom(payload),items=raw.map(x=>normalizeDrama(x,provider)).filter(x=>x.id&&x.title);
   return json({items,provider,page,query:q||undefined,source:"APIShort",rawCount:raw.length});
- }catch(e){return json({error:String(e?.message||"Unknown APIShort error").slice(0,240),provider,source:"APIShort"},Number(e?.status)||502);}
+ }catch(e){return json({error:String(e?.message||"Unknown APIShort error").slice(0,420),provider,source:"APIShort",upstreamStatus:e?.upstreamStatus??null,upstreamContentType:e?.upstreamContentType??null},Number(e?.status)||502);}
 }};
