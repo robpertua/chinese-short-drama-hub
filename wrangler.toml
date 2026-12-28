@@ -1,6 +1,6 @@
 name = "chinese-short-drama-hub"
 main = "worker/index.js"
-compatibility_date = "2026-12-29"
+compatibility_date = "2026-12-28"
 
 [assets]
 directory = "./"
