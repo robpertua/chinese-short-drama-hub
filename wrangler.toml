@@ -1,0 +1,11 @@
+name = "chinese-short-drama-hub"
+main = "worker/index.js"
+compatibility_date = "2026-12-29"
+
+[assets]
+directory = "./"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[vars]
+# Set CATALOG_API_URL only after verifying provider API rights and response format.
