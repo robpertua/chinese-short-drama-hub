@@ -7,7 +7,10 @@ const fail = (message, status = 502) => json({ error: message, source: "DramaBox
 async function requestText(url) {
   const response = await fetch(url, { headers, redirect: "follow", signal: AbortSignal.timeout(20000) });
   const body = await response.text();
-  if (!response.ok) throw new Error(`DramaBox HTTP ${response.status}: ${body.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180)}`);
+  if (!response.ok) {
+    const excerpt = body.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180) || "(empty response body)";
+    throw new Error(`DramaBox HTTP ${response.status} at ${url} [${response.headers.get("content-type") || "unknown content type"}]: ${excerpt}`);
+  }
   return body;
 }
 
