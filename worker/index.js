@@ -156,7 +156,7 @@ async function renderDramaPage(request, env, bookId) {
   html = html.replace('<p id="watch-description" class="watch-description"></p>', `<p id="watch-description" class="watch-description">${escapeHtml(drama.description || "")}</p>`);
   html = html.replace('<span id="episode-count" class="count-pill"></span>', `<span id="episode-count" class="count-pill">${totalEpisodes} episodes</span>`);
   html = html.replace('<ul id="episode-static-list" class="episode-static-list"></ul>', `<ul id="episode-static-list" class="episode-static-list">${episodeListHtml}</ul>`);
-  html = html.replace('<script src="/app.js?v=marquee-1" defer></script>', `<script>window.__SSR_DRAMA_ID__=${JSON.stringify(bookId)};</script><script src="/app.js?v=reelfren-test-1" defer></script>`);
+  html = html.replace('<script src="/app.js?v=marquee-1" defer></script>', `<script>window.__SSR_DRAMA_ID__=${JSON.stringify(bookId)};</script><script src="/app.js?v=catalogue-fix-1" defer></script>`);
 
   return new Response(html, { status: 200, headers: { "content-type": "text/html;charset=utf-8", "cache-control": "public, max-age=120" } });
 }
