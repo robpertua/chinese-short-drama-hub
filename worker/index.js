@@ -11,19 +11,29 @@ async function requestText(url) {
   return body;
 }
 
+function nextDataFromHtml(html) {
+  const marker = html.indexOf("__NEXT_DATA__");
+  if (marker < 0) return null;
+  const tagEnd = html.indexOf(">", marker);
+  if (tagEnd < 0) return null;
+  const scriptEnd = html.indexOf("</script>", tagEnd);
+  if (scriptEnd < 0) return null;
+  try { return JSON.parse(html.slice(tagEnd + 1, scriptEnd)); } catch { return null; }
+}
+
 function pagePropsFromHtml(html) {
-  const match = html.match(/<script[^>]+id=["']__NEXT_DATA__["'][^>]*>([\\s\\S]*?)<\\/script>/i);
-  if (!match) return null;
-  try { return JSON.parse(match[1]).props?.pageProps || null; } catch { return null; }
+  return nextDataFromHtml(html)?.props?.pageProps || null;
 }
 
 async function getBuildId(html) {
-  const fromData = html.match(/<script[^>]+id=["']__NEXT_DATA__["'][^>]*>([\\s\\S]*?)<\\/script>/i);
-  if (fromData) {
-    try { const id = JSON.parse(fromData[1]).buildId; if (id) return id; } catch {}
-  }
-  const match = html.match(/_next\\/static\\/([^/"']+)\\/_buildManifest\\.js/);
-  return match?.[1] || null;
+  const data = nextDataFromHtml(html);
+  if (data?.buildId) return data.buildId;
+  const marker = "_next/static/";
+  const position = html.indexOf(marker);
+  if (position < 0) return null;
+  const start = position + marker.length;
+  const end = html.indexOf("/", start);
+  return end > start ? html.slice(start, end) : null;
 }
 
 async function nextPage(segments = [], query = "") {
