@@ -36,3 +36,5 @@ body.watching main>.hero,body.watching main>#discover,body.watching main>#latest
 .watch-disclaimer{margin:18px 0 0;color:var(--muted);font-size:11px}
 @media(max-width:850px){.watch-layout{grid-template-columns:minmax(0,1fr) 280px;gap:16px}.watch-sidebar{padding:13px}}
 @media(max-width:680px){.watch-page{padding:14px 12px 38px}.watch-layout{grid-template-columns:1fr;gap:12px}.episode-player{border-radius:9px;min-height:190px}.player-placeholder{min-height:190px}.watch-info{padding:16px 2px 12px}.watch-info h1{font-size:25px}.watch-sidebar{max-height:none;padding:14px}.episode-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.episode-item{padding:9px 8px;gap:6px}.episode-number{font-size:11px}.episode-label{font-size:12px}.episode-item .episode-status{font-size:10px}.watch-topline{margin-bottom:12px}}
+
+body.watching .topbar nav{display:none}body.watching .topbar{position:sticky;top:0;z-index:4;background:#101018ed;backdrop-filter:blur(12px)}
