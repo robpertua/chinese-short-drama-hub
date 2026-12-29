@@ -103,15 +103,10 @@ async function renderDramaPage(request, env, bookId) {
   if (!shellResponse.ok) return fail("Could not load the page shell.", 500);
   let html = await shellResponse.text();
 
-  let result;
-  try {
-    result = await getDrama(bookId);
-  } catch {
-    return new Response("Drama not found. It may have been removed from DramaBox.", { status: 404, headers: { "content-type": "text/plain;charset=utf-8" } });
-  }
-  const drama = result.drama;
-  if (!drama?.id) return new Response("Drama not found.", { status: 404, headers: { "content-type": "text/plain;charset=utf-8" } });
-  const chapters = result.chapters || [];
+  let result = null;
+  try { result = await getDrama(bookId); } catch { /* allow the ReelFren fallback to initialize the watch page */ }
+  const drama = result?.drama || { id: bookId, title: "Chinese Short Drama", description: "Drama details are loading. Episodes are provided through ReelFren.", genre: [], language: "English", poster: "" };
+  const chapters = result?.chapters || [];
 
   const title = drama.title || "Drama";
   const pageTitle = `${title} — DramaShort`;
@@ -157,7 +152,7 @@ async function renderDramaPage(request, env, bookId) {
   html = html.replace('<p id="watch-description" class="watch-description"></p>', `<p id="watch-description" class="watch-description">${escapeHtml(drama.description || "")}</p>`);
   html = html.replace('<span id="episode-count" class="count-pill"></span>', `<span id="episode-count" class="count-pill">${totalEpisodes} episodes</span>`);
   html = html.replace('<ul id="episode-static-list" class="episode-static-list"></ul>', `<ul id="episode-static-list" class="episode-static-list">${episodeListHtml}</ul>`);
-  html = html.replace('<script src="/app.js?v=marquee-1" defer></script>', `<script>window.__SSR_DRAMA_ID__=${JSON.stringify(bookId)};</script><script src="/app.js?v=reelfren-native-3" defer></script>`);
+  html = html.replace('<script src="/app.js?v=marquee-1" defer></script>', `<script>window.__SSR_DRAMA_ID__=${JSON.stringify(bookId)};</script><script src="/app.js?v=reelfren-catalogue-playback-4" defer></script>`);
 
   return new Response(html, { status: 200, headers: { "content-type": "text/html;charset=utf-8", "cache-control": "public, max-age=120" } });
 }
@@ -187,7 +182,7 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "GET,OPTIONS", "access-control-allow-headers": "content-type" } });
     if (request.method !== "GET") return fail("Method not allowed.", 405);
-    if (url.pathname === "/api/health") return json({ ok: true, service: "DramaShort API", provider: "DramaBox", integration: "zhadevv/dramabox DramaboxScraper-compatible web scraping", authRequired: false, endpoints: ["catalog", "search", "detail", "episodes", "stream", "reelfren/stream"] });
+    if (url.pathname === "/api/health") return json({ ok: true, service: "DramaShort API", provider: "DramaBox", integration: "DramaBox catalogue with ReelFren playback", authRequired: false, endpoints: ["catalog", "search", "detail", "episodes", "stream", "reelfren/stream"] });
     if (url.pathname === "/sitemap.xml") return renderSitemap(url.origin);
     const dramaMatch = url.pathname.match(/^\/drama\/([^/]+)\/?$/);
     if (dramaMatch) return renderDramaPage(request, env, decodeURIComponent(dramaMatch[1]));
@@ -218,9 +213,33 @@ export default {
         return json({ items, provider: "dramabox", query, page: props.pageNo || 1, total: props.totalNum || items.length, source: "DramaBox" });
       }
       if (url.pathname === "/api/detail" || url.pathname === "/api/episodes") {
-        const result = await getDrama(bookId);
-        if (url.pathname === "/api/detail") return json({ drama: result.drama, provider: "dramabox", source: "DramaBox" });
-        return json({ dramaId: bookId, totalEpisodes: result.chapters.length, episodes: result.chapters, provider: "dramabox", source: "DramaBox" });
+        if (url.pathname === "/api/detail") {
+          try {
+            const result = await getDrama(bookId);
+            return json({ drama: result.drama, provider: "dramabox", source: "DramaBox" });
+          } catch {
+            return json({ drama: { id: bookId, title: "Chinese Short Drama", description: "", genre: [], language: "English" }, provider: "dramabox", source: "DramaBox catalogue fallback" });
+          }
+        }
+        try {
+          const result = await getDrama(bookId);
+          return json({ dramaId: bookId, totalEpisodes: result.chapters.length, episodes: result.chapters.map((ep, i) => ({ ...ep, isLocked: false, number: i + 1 })), provider: "reelfren", source: "ReelFren playback" });
+        } catch {
+          const api = new URL("https://api.reelfren.net/api/video");
+          api.searchParams.set("provider", "dramabox");
+          api.searchParams.set("id", bookId);
+          api.searchParams.set("ep", "1");
+          api.searchParams.set("lang", "en");
+          api.searchParams.set("server", "1");
+          api.searchParams.set("cv", "v21");
+          const response = await fetch(api.toString(), { headers: { "user-agent": USER_AGENT, "accept": "application/json,*/*", "referer": "https://reelfren.net/" }, signal: AbortSignal.timeout(20000) });
+          const payload = await response.json().catch(() => null);
+          if (!response.ok || !payload || typeof payload !== "object") return fail("ReelFren could not load the episode list.", 502);
+          const total = Math.max(0, Math.min(500, Number(payload.totalEpisodes || 0)));
+          if (!total) return fail("ReelFren did not report the total episode count.", 404);
+          const episodes = Array.from({ length: total }, (_, i) => ({ id: String(i + 1), number: i + 1, title: "Episode " + (i + 1), isLocked: false, unlock: true }));
+          return json({ dramaId: bookId, totalEpisodes: total, episodes, provider: "reelfren", source: "ReelFren" });
+        }
       }
       if (url.pathname === "/api/reelfren/stream") {
         const id = (url.searchParams.get("bookId") || "").trim();
