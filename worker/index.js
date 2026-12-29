@@ -72,7 +72,7 @@ function normalizeBook(book) {
 function normalizeChapter(chapter, index) {
   return {
     id: String(pick(chapter, ["id", "chapterId"])),
-    number: Number(pick(chapter, ["index", "episode", "episodeNo"], index + 1)) || index + 1,
+    number: index + 1,
     title: String(pick(chapter, ["name", "chapterName", "title"], `Episode ${index + 1}`)),
     unlock: chapter.unlock === true || chapter.unlock === 1,
     isLocked: !(chapter.unlock === true || chapter.unlock === 1),
