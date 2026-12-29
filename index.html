@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0e0b12">
-<meta name="description" content="Search Chinese short dramas from DramaBox in one place. Browse by genre, read synopses and episode lists, and watch whatever episodes DramaBox has unlocked.">
+<meta name="description" content="Discover Chinese short dramas from the DramaBox catalogue and watch episodes through ReelFren.">
 <link rel="canonical" href="https://drama.droidhubph.online/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 
@@ -46,7 +46,7 @@
   <section class="hero">
     <div class="hero-copy">
       <h1>Big stories.<br>Short <em>episodes.</em></h1>
-      <p class="lede">Search Chinese short dramas from DramaBox, read the synopsis and episode list, and watch whatever episodes DramaBox has already unlocked — all in one place.</p>
+      <p class="lede">Browse Chinese short dramas from the DramaBox catalogue, then play episodes through ReelFren.</p>
       <form class="hero-search" role="search" onsubmit="return false">
         <label class="searchbox">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -54,7 +54,7 @@
         </label>
         <a href="#discover" class="btn btn-primary">Search</a>
       </form>
-      <p class="hero-note">Powered by DramaBox today. More short-drama platforms are on the way.</p>
+      <p class="hero-note">DramaBox catalogue · ReelFren playback</p>
     </div>
     <div class="filmstrip" aria-hidden="true">
       <div class="reel r1"><span>EP 01</span><b>重逢<br>总裁</b></div>
@@ -95,7 +95,7 @@
     <div class="steps">
       <div class="step"><span class="num">1</span><h3>Search or browse</h3><p>Type a title, or scroll what DramaBox has just added. Filter by genre to narrow things down.</p></div>
       <div class="step"><span class="num">2</span><h3>Check the details</h3><p>Open a drama to see its synopsis, genre tags and the full episode count before you commit.</p></div>
-      <div class="step"><span class="num">3</span><h3>Watch what's unlocked</h3><p>Play any episode DramaBox has made free. Locked episodes stay locked until DramaBox opens them.</p></div>
+      <div class="step"><span class="num">3</span><h3>Watch what's unlocked</h3><p>Choose an episode and play it through ReelFren. Episode availability is determined by ReelFren.</p></div>
     </div>
   </section>
 
@@ -104,7 +104,7 @@
     <div class="faq">
       <details><summary>What is DramaShort?</summary><p>An independent search and discovery catalogue for Chinese short dramas. It isn't a streaming service of its own — it reads listings, synopses and episode availability from DramaBox and lets you watch whatever episodes DramaBox has already unlocked.</p></details>
       <details><summary>Why are some episodes locked?</summary><p>Episode locks are set by DramaBox, not by DramaShort. Short-drama platforms typically release the first few episodes free and unlock later ones through in-app purchases, ads or time-gated access in their own apps. DramaShort shows the lock status exactly as DramaBox reports it and does not attempt to bypass it.</p></details>
-      <details><summary>Which platforms does DramaShort search?</summary><p>Currently DramaBox. Support for additional short-drama platforms is planned.</p></details>
+      <details><summary>Which platforms does DramaShort search?</summary><p>DramaBox provides the catalogue and search; ReelFren provides episode playback.</p></details>
       <details><summary>Is DramaShort affiliated with DramaBox?</summary><p>No. DramaShort is an independent discovery catalogue. Drama titles, artwork, descriptions and video streams belong to their respective copyright owners.</p></details>
     </div>
   </section>
@@ -126,15 +126,12 @@
       <span id="episode-count" class="count-pill"></span>
     </div>
     <div class="alternate-player">
-      <div class="alternate-player-actions">
-        <button id="dramabox-button" type="button" aria-pressed="true">DramaBox source</button>
-        <button id="reelfren-button" type="button" aria-pressed="false">ReelFren source</button>
-      </div>
+      <div class="alternate-player-actions"><span id="playback-source-label">ReelFren</span><span>Playback source</span></div>
       <div class="quality-row">
         <label for="quality-select">Video quality</label>
         <select id="quality-select" disabled><option>Auto quality</option></select>
       </div>
-      <p class="alternate-player-note">Both sources use the native player. ReelFren uses its own episode availability and does not inherit DramaBox's lock labels.</p>
+      <p class="alternate-player-note">Episodes are loaded from ReelFren. DramaBox is used for catalogue discovery and search.</p>
     </div>
     <div class="watch-info">
       <h1 id="watch-title"></h1>
@@ -142,7 +139,7 @@
       <p id="watch-description" class="watch-description"></p>
       <ul id="episode-static-list" class="episode-static-list"></ul>
     </div>
-    <p class="watch-disclaimer">Video availability is determined by the source platforms. Episodes marked locked by DramaBox remain unavailable here.</p>
+    <p class="watch-disclaimer">Video availability is determined by the source platforms. Episode availability is provided by ReelFren.</p>
   </section>
 </main>
 
@@ -161,10 +158,10 @@
       <ul><li>DramaBox — live</li><li>ReelShort — planned</li><li>StarShort — planned</li></ul>
     </div>
   </div>
-  <p class="footer-bottom">© <span id="year"></span> DramaShort. Drama listings, artwork and episode streams are provided by DramaBox and belong to their respective rights holders.</p>
+  <p class="footer-bottom">© <span id="year"></span> DramaShort. Drama listings and artwork are sourced from DramaBox; video streams are provided through ReelFren and belong to their respective rights holders.</p>
 </footer>
 
 <script>document.getElementById("year").textContent=new Date().getFullYear()</script>
-<script src="/app.js?v=reelfren-native-3" defer></script>
+<script src="/app.js?v=reelfren-catalogue-playback-4" defer></script>
 </body>
 </html>
