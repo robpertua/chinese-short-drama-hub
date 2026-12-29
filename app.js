@@ -66,7 +66,8 @@ function openReelFren(){
 }
 $("#reelfren-button").addEventListener("click",openReelFren);
 $("#dramabox-button").addEventListener("click",closeReelFren);
-\nfunction updateEpisodeControls(){
+
+function updateEpisodeControls(){
  const select=$("#episode-select"),prev=$("#previous-episode"),next=$("#next-episode");
  const current=currentEpisodes[currentEpisodeIndex];
  $("#current-episode-label").textContent=current?("Episode "+(currentEpisodeIndex+1)):"No episode selected";
