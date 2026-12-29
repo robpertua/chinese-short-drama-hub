@@ -229,12 +229,6 @@ export default {
         const server = (url.searchParams.get("server") || "1").trim().slice(0, 8);
         if (!id || !episode || !Number.isInteger(episode) || episode < 1) return fail("A valid bookId and episode number are required.", 400);
 
-        // Respect DramaBox's own public lock state before asking ReelFren for a stream.
-        const drama = await getDrama(id);
-        const chapter = drama.chapters.find(c => c.number === episode);
-        if (!chapter) return fail("Episode not found.", 404);
-        if (chapter.isLocked) return fail("This episode is marked as locked by DramaBox. ReelFren playback is not available for locked episodes.", 403);
-
         const api = new URL("https://api.reelfren.net/api/video");
         api.searchParams.set("provider", "dramabox");
         api.searchParams.set("id", id);
@@ -263,7 +257,7 @@ export default {
         if (!videoUrl) return fail("ReelFren did not return a valid public video stream.", 404);
         return json({
           stream: { url: videoUrl, qualityList },
-          episode: { number: Number(payload.episodeNumber || episode), totalEpisodes: Number(payload.totalEpisodes || drama.chapters.length), title: String(payload.title || "Episode " + episode) },
+          episode: { number: Number(payload.episodeNumber || episode), totalEpisodes: Number(payload.totalEpisodes || 0), title: String(payload.title || "Episode " + episode) },
           locked: false,
           provider: "reelfren",
           source: "ReelFren"
