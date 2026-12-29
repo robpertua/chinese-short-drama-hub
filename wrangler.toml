@@ -2,6 +2,14 @@ name = "chinese-short-drama-hub"
 main = "worker/index.js"
 compatibility_date = "2026-12-28"
 
+# Explicitly on: with no [[routes]] below, Wrangler disables workers.dev
+# by default (seen in the last deploy log as "No targets deployed"), which
+# would leave this Worker unreachable at any URL. Keep this on while
+# testing without a custom domain; once a custom domain route is added
+# back, this can be set to false if you don't want the *.workers.dev URL
+# to also stay publicly reachable.
+workers_dev = true
+
 [assets]
 directory = "./"
 binding = "ASSETS"
@@ -10,22 +18,10 @@ run_worker_first = ["/api/*", "/drama/*", "/sitemap.xml"]
 [vars]
 # Set CATALOG_API_URL only after verifying provider API rights and response format.
 
-# Custom domain: droidhubph.online's root currently runs a different,
-# existing website, which needs to keep working. So this Worker is routed
-# to a SUBDOMAIN instead of the root — the root (apex) and www stay
-# pointed at whatever already serves the existing site; only
-# drama.droidhubph.online is this project's.
-#
-# This still requires droidhubph.online to exist as a zone in THIS
-# Cloudflare account (zones are per root domain, not per subdomain) — see
-# README "Connecting the droidhubph.online domain" for the one-time setup
-# (Add a site in Cloudflare, then update nameservers at the registrar).
-# Switching nameservers moves ALL DNS for the domain to Cloudflare, so
-# before doing it, confirm Cloudflare's "Add a site" scan picked up every
-# existing DNS record the current site relies on (A/CNAME/MX/etc.) so it
-# keeps working unchanged — only a new record for the "drama" subdomain
-# needs to be added for this project.
-[[routes]]
-pattern = "drama.droidhubph.online"
-custom_domain = true
-zone_name = "droidhubph.online"
+# No custom domain route for now — deploys were failing because
+# droidhubph.online isn't set up as a zone on this Cloudflare account yet
+# (see README "Connecting the droidhubph.online domain"). Removed
+# temporarily so deploys succeed and the project is reachable at its
+# default *.workers.dev URL while that domain/DNS setup is sorted out.
+# Once the zone is ready, re-add a [[routes]] block (see README) and
+# redeploy to attach the custom domain — no other code changes needed.
