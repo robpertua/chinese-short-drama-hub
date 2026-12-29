@@ -41,8 +41,32 @@ catalog.addEventListener("click",e=>{
 });
 
 function findVideoUrl(v,depth=0){if(depth>7||v==null)return"";if(typeof v==="string")return /^https?:\/\//i.test(v)&&(/\.m3u8(\?|$)|\.mp4(\?|$)|\.mpd(\?|$)/i.test(v))?v:"";if(Array.isArray(v)){for(const x of v){const u=findVideoUrl(x,depth+1);if(u)return u}return""}if(typeof v==="object"){for(const k of ["url","play_url","playUrl","video_url","videoUrl","main_url","src","hls","mp4"]){const u=findVideoUrl(v[k],depth+1);if(u)return u}for(const [k,x]of Object.entries(v)){if(["cover","thumbnail","poster","image"].includes(k))continue;const u=findVideoUrl(x,depth+1);if(u)return u}}return""}
-async function playEpisode(bookId,episode,title,autoPlay=false){const box=$("#episode-player");box.innerHTML='<p class="muted">Resolving episode stream…</p>';try{const d=await fetchJson("/api/stream?bookId="+encodeURIComponent(bookId)+"&episode="+encodeURIComponent(episode));const stream=d.stream||d,url=findVideoUrl(stream);if(!url){box.innerHTML=`<p class="muted">The API returned a stream response, but no MP4/HLS URL was detected.</p><pre>${esc(JSON.stringify(stream).slice(0,800))}</pre>`;return}box.innerHTML=`<video id="dramabox-video" controls playsinline preload="metadata" ${autoPlay?"autoplay muted":""} style="width:100%;height:100%;background:#000;object-fit:contain" src="${esc(url)}"></video>`;const v=$("#dramabox-video");if(autoPlay){v.muted=true;v.play().catch(()=>{});}if(url.includes(".m3u8")&&!v.canPlayType("application/vnd.apple.mpegurl")){const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js";s.onload=()=>{if(window.Hls?.isSupported()){const h=new window.Hls();h.loadSource(url);h.attachMedia(v)}};document.head.appendChild(s)}}catch(e){box.innerHTML=`<p class="muted">${esc(e.message)}</p>`}}
-function updateEpisodeControls(){
+async function playEpisode(bookId,episode,title,autoPlay=false){closeReelFren();const box=$("#episode-player");box.innerHTML='<p class="muted">Resolving episode stream…</p>';try{const d=await fetchJson("/api/stream?bookId="+encodeURIComponent(bookId)+"&episode="+encodeURIComponent(episode));const stream=d.stream||d,url=findVideoUrl(stream);if(!url){box.innerHTML=`<p class="muted">The API returned a stream response, but no MP4/HLS URL was detected.</p><pre>${esc(JSON.stringify(stream).slice(0,800))}</pre>`;return}box.innerHTML=`<video id="dramabox-video" controls playsinline preload="metadata" ${autoPlay?"autoplay muted":""} style="width:100%;height:100%;background:#000;object-fit:contain" src="${esc(url)}"></video>`;const v=$("#dramabox-video");if(autoPlay){v.muted=true;v.play().catch(()=>{});}if(url.includes(".m3u8")&&!v.canPlayType("application/vnd.apple.mpegurl")){const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js";s.onload=()=>{if(window.Hls?.isSupported()){const h=new window.Hls();h.loadSource(url);h.attachMedia(v)}};document.head.appendChild(s)}}catch(e){box.innerHTML=`<p class="muted">${esc(e.message)}</p>`}}
+function reelFrenUrl(episode){
+ const title=$("#watch-title").textContent||"drama";
+ const slug=title.toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"drama";
+ return "https://reelfren.net/watch/dramabox/"+encodeURIComponent(currentDramaId)+"-"+slug+"?ep="+encodeURIComponent(episode)+"&lang=en";
+}
+function closeReelFren(){
+ const panel=$("#reelfren-panel"),frame=$("#reelfren-frame");
+ if(panel)panel.hidden=true;
+ if(frame)frame.src="about:blank";
+ $("#episode-player").hidden=false;
+ $("#reelfren-button").setAttribute("aria-pressed","false");
+}
+function openReelFren(){
+ const ep=currentEpisodes[currentEpisodeIndex];
+ if(!ep)return;
+ const url=reelFrenUrl(currentEpisodeIndex+1);
+ $("#episode-player").hidden=true;
+ $("#reelfren-panel").hidden=false;
+ $("#reelfren-frame").src=url;
+ $("#reelfren-link").href=url;
+ $("#reelfren-button").setAttribute("aria-pressed","true");
+}
+$("#reelfren-button").addEventListener("click",openReelFren);
+$("#dramabox-button").addEventListener("click",closeReelFren);
+\nfunction updateEpisodeControls(){
  const select=$("#episode-select"),prev=$("#previous-episode"),next=$("#next-episode");
  const current=currentEpisodes[currentEpisodeIndex];
  $("#current-episode-label").textContent=current?("Episode "+(currentEpisodeIndex+1)):"No episode selected";
@@ -68,7 +92,7 @@ async function openDrama(id,fromSSR=false){
   $("#watch-description").textContent="Loading drama details…";
   $("#episode-player").innerHTML='<div class="player-placeholder"><span>▶</span><p>Loading first episode…</p></div>';
   $("#episode-select").innerHTML='<option>Loading episodes…</option>';$("#episode-select").disabled=true;
-  $("#episode-count").textContent="";$("#current-episode-label").textContent="Episode —";
+  closeReelFren();$("#episode-count").textContent="";$("#current-episode-label").textContent="Episode —";
   $("#previous-episode").disabled=true;$("#next-episode").disabled=true;
   window.scrollTo({top:0,behavior:"instant"});
  }
