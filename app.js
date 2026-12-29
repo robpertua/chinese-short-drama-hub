@@ -44,7 +44,7 @@ function findVideoUrl(v,depth=0){if(depth>7||v==null)return"";if(typeof v==="str
 async function playEpisode(bookId,episode,title,autoPlay=false){closeReelFren();const box=$("#episode-player");box.innerHTML='<p class="muted">Resolving episode stream…</p>';try{const d=await fetchJson("/api/stream?bookId="+encodeURIComponent(bookId)+"&episode="+encodeURIComponent(episode));const stream=d.stream||d,url=findVideoUrl(stream);if(!url){box.innerHTML=`<p class="muted">The API returned a stream response, but no MP4/HLS URL was detected.</p><pre>${esc(JSON.stringify(stream).slice(0,800))}</pre>`;return}box.innerHTML=`<video id="dramabox-video" controls playsinline preload="metadata" ${autoPlay?"autoplay muted":""} style="width:100%;height:100%;background:#000;object-fit:contain" src="${esc(url)}"></video>`;const v=$("#dramabox-video");if(autoPlay){v.muted=true;v.play().catch(()=>{});}if(url.includes(".m3u8")&&!v.canPlayType("application/vnd.apple.mpegurl")){const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js";s.onload=()=>{if(window.Hls?.isSupported()){const h=new window.Hls();h.loadSource(url);h.attachMedia(v)}};document.head.appendChild(s)}}catch(e){box.innerHTML=`<p class="muted">${esc(e.message)}</p>`}}
 function reelFrenUrl(episode){
  const title=$("#watch-title").textContent||"drama";
- const slug=title.toLowerCase().normalize("NFKD").replace(/[\\u0300-\\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"drama";
+ const slug=title.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"drama";
  return "https://reelfren.net/watch/dramabox/"+encodeURIComponent(currentDramaId)+"-"+slug+"?ep="+encodeURIComponent(episode)+"&lang=en";
 }
 function closeReelFren(){
