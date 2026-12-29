@@ -8,15 +8,20 @@ Responsive short-drama discovery catalogue powered by a Cloudflare Worker and th
 - Deeper fix — real per-drama URLs: drama cards are now genuine `<a href="/drama/{id}">` links (not just `onclick` divs). Visiting `/drama/:id` directly (or as a crawler) hits a new Worker route that server-renders that drama's real title, synopsis, genre tags and episode list (with lock status) straight into the HTML — plus `CreativeWorkSeries` + `BreadcrumbList` JSON-LD and per-drama Open Graph/canonical tags — before any client JS runs. The same `app.js` then hydrates that page into the interactive player. Previously the whole site was a single client-rendered page with no indexable per-drama content.
 - Locked-episode handling is unchanged: the Worker still returns `403` for locked episodes and the UI still disables them. This project intentionally does not attempt to unlock or bypass provider paywalls — see "Rights and content restrictions" below.
 
-## Connecting the droidhubph.online domain
-The root of `droidhubph.online` currently runs a different, existing website that needs to keep working, so this project is routed to the **`drama` subdomain** instead of the apex — `wrangler.toml` now includes:
+## Deploying without the custom domain (current state)
+`wrangler.toml` currently has **no `[[routes]]` block**, and `workers_dev = true` is set explicitly. This was a deliberate, temporary step: every deploy with a `droidhubph.online` route was failing because that domain isn't set up as a zone on the Cloudflare account this project deploys to yet (see errors and history below), so the route was pulled out to get a working deploy and a reachable test URL (`https://chinese-short-drama-hub.<your-subdomain>.workers.dev`) while the domain/DNS side gets sorted out separately.
+
+Once the zone setup below is done, add back a routes block (adjust the subdomain name if you'd rather not use `drama.`):
 ```toml
 [[routes]]
 pattern = "drama.droidhubph.online"
 custom_domain = true
 zone_name = "droidhubph.online"
 ```
-(Want a different subdomain name, e.g. `app.` or `watch.`? Change the `pattern` above — nothing else needs to change.)
+and optionally set `workers_dev = false` again if you don't want the `.workers.dev` URL to stay publicly reachable alongside the custom domain.
+
+## Connecting the droidhubph.online domain
+The root of `droidhubph.online` currently runs a different, existing website that needs to keep working, so this project should be routed to a **subdomain** (`drama.` by default) instead of the apex.
 
 **One-time setup, before the first deploy of this route can succeed:**
 1. `droidhubph.online` must exist as a **zone** in the Cloudflare account this project deploys to (Custom Domain routes are per-account; zones are per root domain, even for a subdomain route). In the dashboard: **Add a site** → enter `droidhubph.online` → pick the Free plan. Cloudflare will scan and import the domain's existing DNS records.
