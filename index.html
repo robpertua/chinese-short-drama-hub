@@ -125,6 +125,17 @@
       <select id="episode-select" disabled><option>Loading episodes…</option></select>
       <span id="episode-count" class="count-pill"></span>
     </div>
+    <div class="alternate-player">
+      <div class="alternate-player-actions">
+        <button id="reelfren-button" type="button" aria-pressed="false">Try ReelFren player</button>
+        <button id="dramabox-button" type="button">Back to DramaBox player</button>
+      </div>
+      <div id="reelfren-panel" class="reelfren-panel" hidden>
+        <iframe id="reelfren-frame" title="ReelFren episode player" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+        <p>If the embedded player is blocked, <a id="reelfren-link" href="https://reelfren.net/" target="_blank" rel="noopener noreferrer">open this episode on ReelFren</a>.</p>
+      </div>
+      <p class="alternate-player-note">ReelFren is an external playback source. If it does not allow embedding, use the open link.</p>
+    </div>
     <div class="watch-info">
       <h1 id="watch-title"></h1>
       <p id="watch-tags" class="watch-tags"></p>
