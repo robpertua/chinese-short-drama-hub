@@ -100,13 +100,13 @@ function updateEpisodeControls(){
  const current=currentEpisodes[currentEpisodeIndex];
  $("#current-episode-label").textContent=current?("Episode "+(currentEpisodeIndex+1)):"No episode selected";
  if(select)select.value=current?String(currentEpisodeIndex):"";
- const playable=currentEpisodes.map((ep,i)=>!ep.isLocked?i:-1).filter(i=>i>=0);
+ const playable=currentEpisodes.map((ep,i)=>!episodeLockedForSource(ep)?i:-1).filter(i=>i>=0);
  const prevIndex=playable.filter(i=>i<currentEpisodeIndex).pop();
  const nextIndex=playable.find(i=>i>currentEpisodeIndex);
  prev.disabled=prevIndex===undefined;next.disabled=nextIndex===undefined;
 }
 async function playEpisodeAt(index,autoPlay=false){
- const ep=currentEpisodes[index];if(!ep||ep.isLocked)return;
+ const ep=currentEpisodes[index];if(!ep||episodeLockedForSource(ep))return;
  currentEpisodeIndex=index;updateEpisodeControls();
  await playEpisode(currentDramaId,Number(ep.number||index+1),ep.title||("Episode "+(index+1)),autoPlay);
 }
@@ -139,7 +139,7 @@ async function openDrama(id,fromSSR=false){
   $("#episode-select").innerHTML=currentEpisodes.map((v,i)=>'<option value="'+i+'" '+(v.isLocked?"disabled":"")+'>'+("Episode "+(i+1))+(v.title&&v.title!=="Episode "+(i+1)?" — "+esc(v.title):"")+(v.isLocked?" (Locked)":"")+'</option>').join("");
   $("#episode-select").disabled=!currentEpisodes.some(v=>!v.isLocked);
   document.body.classList.add("hydrated");
-  const firstPlayable=currentEpisodes.findIndex(v=>!v.isLocked);
+  const firstPlayable=currentEpisodes.findIndex(v=>!episodeLockedForSource(v));
   if(firstPlayable>=0){await playEpisodeAt(firstPlayable,true)}
   else{$("#episode-player").innerHTML='<div class="player-placeholder"><span>Ⅱ</span><p>No unlocked episodes are currently available.</p></div>'}
  }catch(e){$("#watch-description").textContent="Could not load this drama: "+e.message;$("#episode-player").innerHTML='<div class="player-placeholder"><p>'+esc(e.message)+'</p></div>'}
@@ -150,7 +150,7 @@ $("#back-to-catalog").addEventListener("click",()=>{
  window.scrollTo({top:0,behavior:"smooth"});
 });
 $("#episode-select").addEventListener("change",e=>{const index=Number(e.target.value);if(Number.isInteger(index))playEpisodeAt(index,false)});
-$("#previous-episode").addEventListener("click",()=>{for(let i=currentEpisodeIndex-1;i>=0;i--){if(!currentEpisodes[i].isLocked){playEpisodeAt(i,false);break}}});
+$("#previous-episode").addEventListener("click",()=>{for(let i=currentEpisodeIndex-1;i>=0;i--){if(!episodeLockedForSource(currentEpisodes[i])){playEpisodeAt(i,false);break}}});
 $("#next-episode").addEventListener("click",()=>{for(let i=currentEpisodeIndex+1;i<currentEpisodes.length;i++){if(!currentEpisodes[i].isLocked){playEpisodeAt(i,false);break}}});
 
 window.addEventListener("popstate",()=>{
