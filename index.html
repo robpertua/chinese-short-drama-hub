@@ -127,14 +127,14 @@
     </div>
     <div class="alternate-player">
       <div class="alternate-player-actions">
-        <button id="reelfren-button" type="button" aria-pressed="false">Try ReelFren player</button>
-        <button id="dramabox-button" type="button">Back to DramaBox player</button>
+        <button id="dramabox-button" type="button" aria-pressed="true">DramaBox source</button>
+        <button id="reelfren-button" type="button" aria-pressed="false">ReelFren source</button>
       </div>
-      <div id="reelfren-panel" class="reelfren-panel" hidden>
-        <iframe id="reelfren-frame" title="ReelFren episode player" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
-        <p>If the embedded player is blocked, <a id="reelfren-link" href="https://reelfren.net/" target="_blank" rel="noopener noreferrer">open this episode on ReelFren</a>.</p>
+      <div class="quality-row">
+        <label for="quality-select">Video quality</label>
+        <select id="quality-select" disabled><option>Auto quality</option></select>
       </div>
-      <p class="alternate-player-note">ReelFren is an external playback source. If it does not allow embedding, use the open link.</p>
+      <p class="alternate-player-note">Both sources use the native player. ReelFren is checked against DramaBox's public episode lock status.</p>
     </div>
     <div class="watch-info">
       <h1 id="watch-title"></h1>
@@ -142,7 +142,7 @@
       <p id="watch-description" class="watch-description"></p>
       <ul id="episode-static-list" class="episode-static-list"></ul>
     </div>
-    <p class="watch-disclaimer">Video availability and playback are provided by DramaBox. Locked episodes remain unavailable here until DramaBox unlocks them.</p>
+    <p class="watch-disclaimer">Video availability is determined by the source platforms. Episodes marked locked by DramaBox remain unavailable here.</p>
   </section>
 </main>
 
@@ -165,6 +165,6 @@
 </footer>
 
 <script>document.getElementById("year").textContent=new Date().getFullYear()</script>
-<script src="/app.js?v=catalogue-fix-1" defer></script>
+<script src="/app.js?v=reelfren-native-1" defer></script>
 </body>
 </html>
