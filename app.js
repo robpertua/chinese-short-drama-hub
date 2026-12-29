@@ -135,7 +135,7 @@ async function openDrama(id,fromSSR=false){
   const d=detailResult.status==="fulfilled"?detailResult.value:{drama:known||{}};
   if(episodeResult.status!=="fulfilled")throw episodeResult.reason;
   const ep=episodeResult.value;
-  const x=d.drama||known||{};currentEpisodes=ep.episodes||[];
+  const x={...(known||{}),...(d.drama||{})};currentEpisodes=ep.episodes||[];
   $("#watch-title").textContent=x.title||known?.title||"Drama";
   document.title=$("#watch-title").textContent+" — DramaShort";
   const tagParts=[...(x.genre||[]),x.language].filter(Boolean);
