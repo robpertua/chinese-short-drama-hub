@@ -253,7 +253,7 @@ export default {
         const validVideoUrl = value => {
           try {
             const u = new URL(String(value || ""));
-            return u.protocol === "https:" && /(^|\\.)dramaboxdb\\.com$/i.test(u.hostname);
+            return u.protocol === "https:" && /(^|\.)dramaboxdb\.com$/i.test(u.hostname);
           } catch { return false; }
         };
         const qualityList = (Array.isArray(payload.qualityList) ? payload.qualityList : [])
