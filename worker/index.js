@@ -7,7 +7,7 @@ const fail = (message, status = 502) => json({ error: message, source: "DramaBox
 async function requestText(url) {
   const response = await fetch(url, { headers, redirect: "follow", signal: AbortSignal.timeout(20000) });
   const body = await response.text();
-  if (!response.ok) throw new Error(`DramaBox HTTP ${response.status}: ${body.replace(/<[^>]*>/g, " ").replace(/\\s+/g, " ").trim().slice(0, 180)}`);
+  if (!response.ok) throw new Error(`DramaBox HTTP ${response.status}: ${body.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 180)}`);
   return body;
 }
 
@@ -52,7 +52,7 @@ async function nextPage(segments = [], query = "") {
   try { data = JSON.parse(raw); } catch { throw new Error("DramaBox returned non-JSON page data."); }
   let props = data.pageProps || {};
   if (props.__N_REDIRECT) {
-    const redirected = String(props.__N_REDIRECT).replace(/^\\/(en|in|th|vi|id|ja|ko|es|pt|fr|de|tr|pl|ar|tl)\\/?/, "/");
+    const redirected = String(props.__N_REDIRECT).replace(/^\/(en|in|th|vi|id|ja|ko|es|pt|fr|de|tr|pl|ar|tl)\/?/, "/");
     const parts = redirected.split("/").filter(Boolean);
     const retryUrl = `${DRAMABOX_HOST}/_next/data/${buildId}/${parts.join("/")}.json`;
     const retry = JSON.parse(await requestText(retryUrl));
