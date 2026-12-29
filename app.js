@@ -43,7 +43,7 @@ catalog.addEventListener("click",e=>{
 function findVideoUrl(v,depth=0){
  if(depth>7||v==null)return "";
  if(typeof v==="string"){
-  try{const u=new URL(v);const p=u.pathname.toLowerCase();return (u.protocol==="https:"||u.protocol==="http:")&&(/\\.(m3u8|mp4|mpd)$/i.test(p))?v:""}catch{return ""}
+  try{const u=new URL(v);const p=u.pathname.toLowerCase();return (u.protocol==="https:"||u.protocol==="http:")&&(p.endsWith(".m3u8")||p.endsWith(".mp4")||p.endsWith(".mpd"))?v:""}catch{return ""}
  }
  if(Array.isArray(v)){for(const x of v){const u=findVideoUrl(x,depth+1);if(u)return u}return ""}
  if(typeof v==="object"){
