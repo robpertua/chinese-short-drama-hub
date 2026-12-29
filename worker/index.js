@@ -218,7 +218,7 @@ export default {
             const result = await getDrama(bookId);
             return json({ drama: result.drama, provider: "dramabox", source: "DramaBox" });
           } catch {
-            return json({ drama: { id: bookId, title: "Chinese Short Drama", description: "", genre: [], language: "English" }, provider: "dramabox", source: "DramaBox catalogue fallback" });
+            return json({ drama: { id: bookId, title: "", description: "", genre: [], language: "English" }, provider: "dramabox", source: "DramaBox catalogue fallback" });
           }
         }
         try {
