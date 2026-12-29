@@ -1,5 +1,6 @@
 const DRAMABOX_HOST = "https://www.dramabox.com";
 const DRAMABOX_LANG = "en";
+const REELFREN_API = "https://api.reelfren.net/api/video";
 const USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const headers = { "user-agent": USER_AGENT, "accept-language": "en-US,en;q=0.9", accept: "text/html,application/json,*/*" };
 const json = (data, status = 200) => Response.json(data, { status, headers: { "cache-control": "public, max-age=60", "access-control-allow-origin": "*" } });
@@ -156,7 +157,7 @@ async function renderDramaPage(request, env, bookId) {
   html = html.replace('<p id="watch-description" class="watch-description"></p>', `<p id="watch-description" class="watch-description">${escapeHtml(drama.description || "")}</p>`);
   html = html.replace('<span id="episode-count" class="count-pill"></span>', `<span id="episode-count" class="count-pill">${totalEpisodes} episodes</span>`);
   html = html.replace('<ul id="episode-static-list" class="episode-static-list"></ul>', `<ul id="episode-static-list" class="episode-static-list">${episodeListHtml}</ul>`);
-  html = html.replace('<script src="/app.js?v=marquee-1" defer></script>', `<script>window.__SSR_DRAMA_ID__=${JSON.stringify(bookId)};</script><script src="/app.js?v=catalogue-fix-1" defer></script>`);
+  html = html.replace('<script src="/app.js?v=marquee-1" defer></script>', `<script>window.__SSR_DRAMA_ID__=${JSON.stringify(bookId)};</script><script src="/app.js?v=reelfren-native-1" defer></script>`);
 
   return new Response(html, { status: 200, headers: { "content-type": "text/html;charset=utf-8", "cache-control": "public, max-age=120" } });
 }
@@ -186,7 +187,7 @@ export default {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "GET,OPTIONS", "access-control-allow-headers": "content-type" } });
     if (request.method !== "GET") return fail("Method not allowed.", 405);
-    if (url.pathname === "/api/health") return json({ ok: true, service: "DramaShort API", provider: "DramaBox", integration: "zhadevv/dramabox DramaboxScraper-compatible web scraping", authRequired: false, endpoints: ["catalog", "search", "detail", "episodes", "stream"] });
+    if (url.pathname === "/api/health") return json({ ok: true, service: "DramaShort API", provider: "DramaBox", integration: "zhadevv/dramabox DramaboxScraper-compatible web scraping", authRequired: false, endpoints: ["catalog", "search", "detail", "episodes", "stream", "reelfren/stream"] });
     if (url.pathname === "/sitemap.xml") return renderSitemap(url.origin);
     const dramaMatch = url.pathname.match(/^\/drama\/([^/]+)\/?$/);
     if (dramaMatch) return renderDramaPage(request, env, decodeURIComponent(dramaMatch[1]));
@@ -220,6 +221,53 @@ export default {
         const result = await getDrama(bookId);
         if (url.pathname === "/api/detail") return json({ drama: result.drama, provider: "dramabox", source: "DramaBox" });
         return json({ dramaId: bookId, totalEpisodes: result.chapters.length, episodes: result.chapters, provider: "dramabox", source: "DramaBox" });
+      }
+      if (url.pathname === "/api/reelfren/stream") {
+        const id = (url.searchParams.get("bookId") || "").trim();
+        const episode = Number(url.searchParams.get("episode") || 0);
+        const lang = (url.searchParams.get("lang") || "en").trim().slice(0, 12);
+        const server = (url.searchParams.get("server") || "1").trim().slice(0, 8);
+        if (!id || !episode || !Number.isInteger(episode) || episode < 1) return fail("A valid bookId and episode number are required.", 400);
+
+        // Respect DramaBox's own public lock state before asking ReelFren for a stream.
+        const drama = await getDrama(id);
+        const chapter = drama.chapters.find(c => c.number === episode);
+        if (!chapter) return fail("Episode not found.", 404);
+        if (chapter.isLocked) return fail("This episode is marked as locked by DramaBox. ReelFren playback is not available for locked episodes.", 403);
+
+        const api = new URL("https://api.reelfren.net/api/video");
+        api.searchParams.set("provider", "dramabox");
+        api.searchParams.set("id", id);
+        api.searchParams.set("ep", String(episode));
+        api.searchParams.set("lang", lang);
+        api.searchParams.set("server", server);
+        api.searchParams.set("cv", "v21");
+        const response = await fetch(api.toString(), {
+          headers: { "user-agent": USER_AGENT, "accept": "application/json,*/*", "referer": "https://reelfren.net/" },
+          signal: AbortSignal.timeout(20000)
+        });
+        const payload = await response.json().catch(() => null);
+        if (!response.ok) return fail("ReelFren returned HTTP " + response.status + ".", 502);
+        if (!payload || typeof payload !== "object") return fail("ReelFren returned an invalid response.", 502);
+        if (payload.locked === true) return fail("ReelFren reports that this episode is locked.", 403);
+        const validVideoUrl = value => {
+          try {
+            const u = new URL(String(value || ""));
+            return u.protocol === "https:" && /(^|\\.)dramaboxdb\\.com$/i.test(u.hostname);
+          } catch { return false; }
+        };
+        const qualityList = (Array.isArray(payload.qualityList) ? payload.qualityList : [])
+          .filter(q => q && validVideoUrl(q.url))
+          .map(q => ({ label: String(q.label || q.format || "Auto").slice(0, 24), url: q.url, format: String(q.format || "mp4").slice(0, 12) }));
+        const videoUrl = validVideoUrl(payload.videoUrl) ? payload.videoUrl : qualityList[0]?.url;
+        if (!videoUrl) return fail("ReelFren did not return a valid public video stream.", 404);
+        return json({
+          stream: { url: videoUrl, qualityList },
+          episode: { number: Number(payload.episodeNumber || episode), totalEpisodes: Number(payload.totalEpisodes || drama.chapters.length), title: String(payload.title || "Episode " + episode) },
+          locked: false,
+          provider: "reelfren",
+          source: "ReelFren"
+        });
       }
       if (url.pathname === "/api/stream") {
         const id = (url.searchParams.get("bookId") || "").trim();
