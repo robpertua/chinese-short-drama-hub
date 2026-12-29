@@ -82,6 +82,12 @@ async function playEpisode(bookId,episode,title,autoPlay=false){
   mountNativeVideo(url,autoPlay);
  }catch(e){box.innerHTML='<div class="player-placeholder"><p>'+esc(e.message)+'</p></div>'}
 }
+function episodeLockedForSource(ep){return currentSource!=="reelfren"&&!!ep?.isLocked}
+function refreshEpisodeOptions(){
+ const select=$("#episode-select");
+ select.innerHTML=currentEpisodes.map((v,i)=>{const locked=episodeLockedForSource(v);return '<option value="'+i+'" '+(locked?"disabled":"")+'>'+("Episode "+(i+1))+(v.title&&v.title!=="Episode "+(i+1)?" — "+esc(v.title):"")+(locked?" (Locked)":"")+"</option>"}).join("");
+ select.disabled=!currentEpisodes.some(v=>!episodeLockedForSource(v));
+}
 function setPlaybackSource(source){
  currentSource=source==="reelfren"?"reelfren":"dramabox";
  $("#dramabox-button").setAttribute("aria-pressed",String(currentSource==="dramabox"));
@@ -151,7 +157,7 @@ $("#back-to-catalog").addEventListener("click",()=>{
 });
 $("#episode-select").addEventListener("change",e=>{const index=Number(e.target.value);if(Number.isInteger(index))playEpisodeAt(index,false)});
 $("#previous-episode").addEventListener("click",()=>{for(let i=currentEpisodeIndex-1;i>=0;i--){if(!episodeLockedForSource(currentEpisodes[i])){playEpisodeAt(i,false);break}}});
-$("#next-episode").addEventListener("click",()=>{for(let i=currentEpisodeIndex+1;i<currentEpisodes.length;i++){if(!currentEpisodes[i].isLocked){playEpisodeAt(i,false);break}}});
+$("#next-episode").addEventListener("click",()=>{for(let i=currentEpisodeIndex+1;i<currentEpisodes.length;i++){if(!episodeLockedForSource(currentEpisodes[i])){playEpisodeAt(i,false);break}}});
 
 window.addEventListener("popstate",()=>{
  const m=location.pathname.match(/^\/drama\/([^/]+)/);
