@@ -72,7 +72,7 @@ function mountNativeVideo(url,autoPlay=false){
  }
 }
 async function playEpisode(bookId,episode,title,autoPlay=false){
- const box=$("#episode-player");box.innerHTML='<p class="muted">Resolving '+(currentSource==="reelfren"?"ReelFren":"DramaBox")+' stream…</p>';
+ const box=$("#episode-player");box.innerHTML='<p class="muted">Loading…</p>';
  try{
   const endpoint="/api/reelfren/stream?bookId=";
   const d=await fetchJson(endpoint+encodeURIComponent(bookId)+"&episode="+encodeURIComponent(episode));
