@@ -1,0 +1,11 @@
+# Workers Static Assets ignore file (gitignore-style syntax).
+# Without this, Workers Builds uploads the FULL repo checkout as public
+# static assets — including .git internals and wrangler's own scratch
+# files, which were served at paths like /.git/HEAD and /.git/objects/...
+# on the last deploy. None of this should ever be publicly reachable.
+.git
+.wrangler
+node_modules
+*.log
+.dev.vars
+.dev.vars.*
