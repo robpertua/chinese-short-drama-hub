@@ -1,4 +1,5 @@
-const DRAMABOX_HOST = "https://www.dramaboxdb.com";
+const DRAMABOX_HOST = "https://www.dramabox.com";
+const DRAMABOX_LANG = "en";
 const USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 const headers = { "user-agent": USER_AGENT, "accept-language": "en-US,en;q=0.9", accept: "text/html,application/json,*/*" };
 const json = (data, status = 200) => Response.json(data, { status, headers: { "cache-control": "public, max-age=60", "access-control-allow-origin": "*" } });
@@ -28,39 +29,25 @@ function pagePropsFromHtml(html) {
   return nextDataFromHtml(html)?.props?.pageProps || null;
 }
 
-async function getBuildId(html) {
-  // Prefer the authoritative Next.js buildId embedded in __NEXT_DATA__.
-  const data = nextDataFromHtml(html);
-  if (data?.buildId) return data.buildId;
-
-  // Only accept the build-manifest URL pattern. Do not treat generic
-  // asset folders such as "_next/static/chunks/" as a build ID.
-  const match = html.match(/_next\/static\/([^/"']+)\/_buildManifest\.js/);
-  return match ? match[1] : null;
-}
-
 async function nextPage(segments = [], query = "") {
-  const homeHtml = await requestText(DRAMABOX_HOST + "/");
-  const buildId = await getBuildId(homeHtml);
-  if (!buildId) {
-    const props = pagePropsFromHtml(homeHtml);
-    if (!segments.length && props) return props;
-    throw new Error("Could not detect DramaBox Next.js build ID.");
+  // Current public DramaBox pages embed pageProps in the HTML.
+  // The former /_next/data/{buildId}.json route returns 404.
+  let path;
+  if (!segments.length) {
+    path = `/${DRAMABOX_LANG}`;
+  } else if (segments[0] === "search") {
+    path = `/${DRAMABOX_LANG}/search?${query || "page=1"}`;
+  } else if (segments[0] === "movie" && segments[1]) {
+    path = `/${DRAMABOX_LANG}/drama/${encodeURIComponent(segments[1])}`;
+  } else if (segments[0] === "video" && segments[1] && segments[2]) {
+    path = `/${DRAMABOX_LANG}/video/${encodeURIComponent(segments[1])}/${encodeURIComponent(segments[2])}`;
+  } else {
+    throw new Error("Unsupported DramaBox page route.");
   }
-  const suffix = segments.length ? "/" + segments.map(encodeURIComponent).join("/") : "";
-  let url = `${DRAMABOX_HOST}/_next/data/${buildId}${suffix}.json`;
-  if (query) url += (url.includes("?") ? "&" : "?") + query;
-  const raw = await requestText(url);
-  let data;
-  try { data = JSON.parse(raw); } catch { throw new Error("DramaBox returned non-JSON page data."); }
-  let props = data.pageProps || {};
-  if (props.__N_REDIRECT) {
-    const redirected = String(props.__N_REDIRECT).replace(/^\/(en|in|th|vi|id|ja|ko|es|pt|fr|de|tr|pl|ar|tl)\/?/, "/");
-    const parts = redirected.split("/").filter(Boolean);
-    const retryUrl = `${DRAMABOX_HOST}/_next/data/${buildId}/${parts.join("/")}.json`;
-    const retry = JSON.parse(await requestText(retryUrl));
-    props = retry.pageProps || {};
-  }
+  const html = await requestText(DRAMABOX_HOST + path);
+  const data = nextDataFromHtml(html);
+  const props = data?.props?.pageProps;
+  if (!props) throw new Error("DramaBox page did not contain embedded Next.js pageProps: " + path);
   return props;
 }
 
@@ -147,7 +134,14 @@ export default {
         const chapter = result.chapters.find(c => c.number === episode);
         if (!chapter) return fail("Episode not found.", 404);
         if (chapter.isLocked) return fail("This episode is marked as locked by DramaBox. Playback is not available through this public source.", 403);
-        const streamUrl = chapter.mp4 || chapter.m3u8Url;
+        let streamData = {};
+        try {
+          streamData = await nextPage(["video", id, chapter.id]);
+        } catch (error) {
+          throw new Error("Could not load the public episode page: " + error.message);
+        }
+        const streamChapter = (streamData.chapterList || []).find(c => String(c.id) === String(chapter.id)) || (streamData.chapterList || [])[0] || {};
+        const streamUrl = streamChapter.mp4 || streamChapter.m3u8Url || chapter.mp4 || chapter.m3u8Url;
         if (!streamUrl) return fail("DramaBox did not provide a playable MP4 or HLS URL for this episode.", 404);
         return json({ stream: { url: streamUrl, mp4: chapter.mp4, m3u8Url: chapter.m3u8Url }, episode: chapter, provider: "dramabox", source: "DramaBox" });
       }
