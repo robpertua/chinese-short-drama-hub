@@ -89,12 +89,107 @@ async function getDrama(bookId) {
   return { drama: normalizeBook(props.bookInfo), chapters: (props.chapterList || []).map(normalizeChapter), raw: props };
 }
 
+const escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// Server-renders /drama/:id by fetching the static page shell and injecting
+// real title/meta/OG/JSON-LD/episode-list text, so the page carries crawlable
+// content and correct per-drama metadata before any client JS runs. The same
+// app.js then hydrates it into the interactive player via window.__SSR_DRAMA_ID__.
+async function renderDramaPage(request, env, bookId) {
+  const url = new URL(request.url);
+  const origin = url.origin;
+  const shellResponse = await env.ASSETS.fetch(new Request(origin + "/", { headers: request.headers }));
+  if (!shellResponse.ok) return fail("Could not load the page shell.", 500);
+  let html = await shellResponse.text();
+
+  let result;
+  try {
+    result = await getDrama(bookId);
+  } catch {
+    return new Response("Drama not found. It may have been removed from DramaBox.", { status: 404, headers: { "content-type": "text/plain;charset=utf-8" } });
+  }
+  const drama = result.drama;
+  if (!drama?.id) return new Response("Drama not found.", { status: 404, headers: { "content-type": "text/plain;charset=utf-8" } });
+  const chapters = result.chapters || [];
+
+  const title = drama.title || "Drama";
+  const pageTitle = `${title} — DramaShort`;
+  const description = (drama.description || `Watch ${title}, a Chinese short drama from DramaBox. Episode list and lock status shown as reported by DramaBox.`).replace(/\s+/g, " ").trim().slice(0, 300);
+  const canonical = `${origin}/drama/${encodeURIComponent(bookId)}`;
+  const ogImage = drama.poster || "";
+  const totalEpisodes = chapters.length;
+  const tagParts = [...(drama.genre || []), drama.language].filter(Boolean);
+  if (totalEpisodes) tagParts.push(totalEpisodes + " episodes");
+  const tagsHtml = tagParts.map((t) => `<span>${escapeHtml(t)}</span>`).join("");
+  const episodeListHtml = chapters
+    .map((c, i) => `<li class="${c.isLocked ? "locked" : ""}"><span>Episode ${i + 1}${c.title && c.title !== `Episode ${i + 1}` ? " — " + escapeHtml(c.title) : ""}</span><span class="lock-tag">${c.isLocked ? "Locked" : "Unlocked"}</span></li>`)
+    .join("");
+
+  const seriesLd = JSON.stringify({
+    "@context": "https://schema.org", "@type": "CreativeWorkSeries", name: title, description,
+    ...(ogImage ? { image: ogImage } : {}),
+    ...(drama.genre?.length ? { genre: drama.genre } : {}),
+    ...(totalEpisodes ? { numberOfEpisodes: totalEpisodes } : {}),
+    url: canonical
+  });
+  const breadcrumbLd = JSON.stringify({
+    "@context": "https://schema.org", "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "DramaShort", item: origin + "/" },
+      { "@type": "ListItem", position: 2, name: title, item: canonical }
+    ]
+  });
+
+  html = html.replace(/<title>.*?<\/title>/, `<title>${escapeHtml(pageTitle)}</title>`);
+  html = html.replace(/<meta name="description" content=".*?">/, `<meta name="description" content="${escapeHtml(description)}">`);
+  html = html.replace(/<link rel="canonical" href=".*?">/, `<link rel="canonical" href="${escapeHtml(canonical)}">`);
+  html = html.replace(/<meta property="og:title" content=".*?">/, `<meta property="og:title" content="${escapeHtml(pageTitle)}">`);
+  html = html.replace(/<meta property="og:description" content=".*?">/, `<meta property="og:description" content="${escapeHtml(description)}">`);
+  html = html.replace(/<meta property="og:url" content=".*?">/, `<meta property="og:url" content="${escapeHtml(canonical)}">`);
+  if (ogImage) html = html.replace('<meta name="twitter:card" content="summary">', `<meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="${escapeHtml(ogImage)}">`);
+  html = html.replace("</head>", `<script type="application/ld+json">${seriesLd}</script><script type="application/ld+json">${breadcrumbLd}</script></head>`);
+
+  html = html.replace("<body>", `<body class="watching">`);
+  html = html.replace('<section id="watch-page" class="watch-page" hidden>', '<section id="watch-page" class="watch-page">');
+  html = html.replace('<h1 id="watch-title"></h1>', `<h1 id="watch-title">${escapeHtml(title)}</h1>`);
+  html = html.replace('<p id="watch-tags" class="watch-tags"></p>', `<p id="watch-tags" class="watch-tags">${tagsHtml}</p>`);
+  html = html.replace('<p id="watch-description" class="watch-description"></p>', `<p id="watch-description" class="watch-description">${escapeHtml(drama.description || "")}</p>`);
+  html = html.replace('<span id="episode-count" class="count-pill"></span>', `<span id="episode-count" class="count-pill">${totalEpisodes} episodes</span>`);
+  html = html.replace('<ul id="episode-static-list" class="episode-static-list"></ul>', `<ul id="episode-static-list" class="episode-static-list">${episodeListHtml}</ul>`);
+  html = html.replace('<script src="/app.js?v=marquee-1" defer></script>', `<script>window.__SSR_DRAMA_ID__=${JSON.stringify(bookId)};</script><script src="/app.js?v=marquee-1" defer></script>`);
+
+  return new Response(html, { status: 200, headers: { "content-type": "text/html;charset=utf-8", "cache-control": "public, max-age=120" } });
+}
+
+// Dynamic sitemap: homepage plus every drama id we can currently see in
+// DramaBox's own latest/trending shelves (capped, since the catalogue is
+// paged upstream and this mirrors what's actually reachable from the site).
+async function renderSitemap(origin) {
+  const urls = [`${origin}/`];
+  try {
+    const props = await nextPage([]);
+    const shelves = props.smallData || [];
+    const books = [...(props.bigList || []), ...shelves.flatMap((s) => s.items || [])];
+    const seen = new Set();
+    for (const book of books) {
+      const item = normalizeBook(book);
+      if (item?.id && !seen.has(item.id)) { seen.add(item.id); urls.push(`${origin}/drama/${encodeURIComponent(item.id)}`); }
+      if (urls.length > 300) break;
+    }
+  } catch { /* fall back to just the homepage entry below */ }
+  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="https://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${u}</loc></url>`).join("\n")}\n</urlset>`;
+  return new Response(body, { status: 200, headers: { "content-type": "application/xml;charset=utf-8", "cache-control": "public, max-age=3600" } });
+}
+
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { headers: { "access-control-allow-origin": "*", "access-control-allow-methods": "GET,OPTIONS", "access-control-allow-headers": "content-type" } });
     if (request.method !== "GET") return fail("Method not allowed.", 405);
     if (url.pathname === "/api/health") return json({ ok: true, service: "DramaShort API", provider: "DramaBox", integration: "zhadevv/dramabox DramaboxScraper-compatible web scraping", authRequired: false, endpoints: ["catalog", "search", "detail", "episodes", "stream"] });
+    if (url.pathname === "/sitemap.xml") return renderSitemap(url.origin);
+    const dramaMatch = url.pathname.match(/^\/drama\/([^/]+)\/?$/);
+    if (dramaMatch) return renderDramaPage(request, env, decodeURIComponent(dramaMatch[1]));
 
     const query = (url.searchParams.get("q") || "").trim();
     const bookId = (url.searchParams.get("id") || url.searchParams.get("bookId") || "").trim();

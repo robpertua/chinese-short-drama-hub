@@ -1,20 +1,159 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101018"><meta name="description" content="Discover Chinese short dramas from multiple platforms. Search drama titles, browse episode information and explore genres.">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0e0b12">
+<meta name="description" content="Search Chinese short dramas from DramaBox in one place. Browse by genre, read synopses and episode lists, and watch whatever episodes DramaBox has unlocked.">
+<link rel="canonical" href="https://droidhubph.online/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<meta property="og:type" content="website"><meta property="og:title" content="DramaShort — Chinese Short Dramas"><meta property="og:description" content="Discover Chinese short dramas and explore episode listings.">
-<title>DramaShort — Chinese Short Dramas</title><link rel="stylesheet" href="/styles.css?v=portrait-controls-2">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"DramaShort","description":"Discover Chinese short dramas","potentialAction":{"@type":"SearchAction","target":"/?q={search_term_string}","query-input":"required name=search_term_string"}}</script>
-</head><body>
-<header class="topbar"><a class="brand" href="/" aria-label="DramaShort home"><span class="brand-mark">D</span> DramaShort</a><nav><a href="#discover">Discover</a><a href="#latest">About</a></nav></header>
-<main><section class="hero"><div class="hero-copy"><p class="eyebrow">YOUR SHORT-DRAMA HUB</p><h1>Big stories.<br><span>Short episodes.</span></h1><p>Find Chinese short dramas across multiple platforms. Search titles and check episode availability in one place.</p><a class="primary-link" href="#discover">Explore dramas <span>→</span></a></div><div class="hero-art" aria-hidden="true"><div class="art-card art-back">短剧</div><div class="art-card art-front"><span>DRAMA</span><b>精彩<br>继续</b></div></div></section>
-<section id="discover" class="section"><div class="section-heading"><div><p class="eyebrow">FIND YOUR NEXT WATCH</p><h2>Discover dramas</h2></div><span id="result-count" class="muted">0 results</span></div>
-<div class="search-row"><label class="searchbox"><span>⌕</span><input id="search" type="search" placeholder="Search drama titles..." autocomplete="off"></label><button id="clear-search" class="quiet-button" type="button">Clear</button></div>
-<div class="provider-row"><label for="provider">Source platform</label><select id="provider"><option value="dramabox">DramaBox</option></select></div>
-<div id="catalog" class="catalog"><div class="empty">Enter at least two characters to search the catalogue.</div></div></section>
-<section id="latest" class="note-section"><p class="eyebrow">ABOUT THE CATALOGUE</p><h2>Explore across platforms.</h2><p>Drama listings and episode availability are provided by external sources. Watch available episodes directly on the drama page. Episode availability is controlled by the source platform.</p></section><section id="watch-page" class="watch-page" hidden><div class="watch-topline"><button id="back-to-catalog" class="back-button" type="button">← <span>Back to dramas</span></button><span class="watch-source">DRAMABOX</span></div><div class="watch-layout"><div class="watch-main"><div id="episode-player" class="episode-player"><div class="player-placeholder"><span>▶</span><p>Preparing your episode…</p></div></div><div class="episode-controls"><button id="previous-episode" class="episode-nav" type="button" disabled>‹ Previous</button><span id="current-episode-label" class="current-episode-label">Episode —</span><button id="next-episode" class="episode-nav" type="button" disabled>Next ›</button></div><div class="episode-picker"><label for="episode-select">Choose episode</label><select id="episode-select" disabled><option>Loading episodes…</option></select><span id="episode-count" class="muted"></span></div><div class="watch-info"><p class="eyebrow">DRAMA DETAILS</p><h1 id="watch-title"></h1><p id="watch-meta" class="watch-meta"></p><p id="watch-description" class="watch-description"></p></div></div></div><p class="watch-disclaimer">Video availability and playback are provided by the source platform. Locked episodes remain unavailable.</p></section></main>
-<footer><a class="brand" href="/"><span class="brand-mark">D</span> DramaShort</a><span>Independent discovery catalogue. Content belongs to its respective owners.</span></footer>
 
-<script src="/app.js?v=portrait-controls-2" defer></script></body></html>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="DramaShort">
+<meta property="og:title" content="DramaShort — Chinese Short Dramas, One Search Away">
+<meta property="og:description" content="Search Chinese short dramas from DramaBox, read synopses and episode lists, and watch whatever DramaBox has unlocked.">
+<meta property="og:url" content="https://droidhubph.online/">
+<meta name="twitter:card" content="summary">
+
+<title>DramaShort — Chinese Short Dramas, One Search Away</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=marquee-1">
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"DramaShort","url":"https://droidhubph.online/","description":"Discover Chinese short dramas from DramaBox.","potentialAction":{"@type":"SearchAction","target":"https://droidhubph.online/?q={search_term_string}","query-input":"required name=search_term_string"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+{"@type":"Question","name":"What is DramaShort?","acceptedAnswer":{"@type":"Answer","text":"DramaShort is an independent search and discovery catalogue for Chinese short dramas. It is not a streaming service of its own — it reads listings, synopses and episode availability from DramaBox and lets you watch whatever episodes DramaBox has already unlocked."}},
+{"@type":"Question","name":"Why are some episodes locked?","acceptedAnswer":{"@type":"Answer","text":"Episode locks are set by DramaBox, not by DramaShort. Short-drama platforms typically release the first few episodes free and unlock later ones through in-app purchases, ads or time-gated access on their own apps. DramaShort shows the lock status exactly as DramaBox reports it and does not attempt to bypass it."}},
+{"@type":"Question","name":"Which platforms does DramaShort search?","acceptedAnswer":{"@type":"Answer","text":"DramaShort currently searches DramaBox. Support for additional short-drama platforms is planned."}},
+{"@type":"Question","name":"Is DramaShort affiliated with DramaBox?","acceptedAnswer":{"@type":"Answer","text":"No. DramaShort is an independent discovery catalogue. Drama titles, artwork, descriptions and video streams belong to their respective copyright owners."}}
+]}</script>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="DramaShort home">
+    <span class="brand-word">Drama<b>Short</b></span>
+  </a>
+  <nav>
+    <a href="#discover">Discover</a>
+    <a href="#how-it-works">How it works</a>
+    <a href="#faq">FAQ</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>Big stories.<br>Short <em>episodes.</em></h1>
+      <p class="lede">Search Chinese short dramas from DramaBox, read the synopsis and episode list, and watch whatever episodes DramaBox has already unlocked — all in one place.</p>
+      <form class="hero-search" role="search" onsubmit="return false">
+        <label class="searchbox">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <input id="search-hero" type="search" placeholder="Search a drama title…" autocomplete="off" aria-label="Search drama titles">
+        </label>
+        <a href="#discover" class="btn btn-primary">Search</a>
+      </form>
+      <p class="hero-note">Powered by DramaBox today. More short-drama platforms are on the way.</p>
+    </div>
+    <div class="filmstrip" aria-hidden="true">
+      <div class="reel r1"><span>EP 01</span><b>重逢<br>总裁</b></div>
+      <div class="reel r2"><span>EP 12</span><b>命运<br>轮回</b></div>
+      <div class="reel r3"><span>EP 07</span><b>豪门<br>逆袭</b></div>
+      <div class="reel r4"><span>EP 24</span><b>错嫁<br>新娘</b></div>
+    </div>
+  </section>
+
+  <div class="genre-rail-wrap">
+    <div class="genre-rail" id="genre-rail" role="group" aria-label="Filter the dramas shown below by genre">
+      <button class="genre-pill" type="button" data-genre="" aria-pressed="true">All genres</button>
+      <button class="genre-pill" type="button" data-genre="romance">Romance</button>
+      <button class="genre-pill" type="button" data-genre="revenge">Revenge</button>
+      <button class="genre-pill" type="button" data-genre="ceo">CEO</button>
+      <button class="genre-pill" type="button" data-genre="billionaire">Billionaire</button>
+      <button class="genre-pill" type="button" data-genre="fantasy">Fantasy</button>
+      <button class="genre-pill" type="button" data-genre="rebirth">Rebirth</button>
+      <button class="genre-pill" type="button" data-genre="family">Family</button>
+    </div>
+  </div>
+
+  <section id="discover" class="section">
+    <div class="section-heading">
+      <h2>Discover dramas</h2>
+      <span id="result-count" class="count-pill">0 results</span>
+    </div>
+    <div class="search-row">
+      <label class="searchbox"><span style="padding-right:2px">⌕</span><input id="search" type="search" placeholder="Search drama titles…" autocomplete="off"></label>
+      <button id="clear-search" class="quiet-button" type="button">Clear</button>
+    </div>
+    <div class="provider-row"><label for="provider">Source platform</label><select id="provider"><option value="dramabox">DramaBox</option></select></div>
+    <div id="catalog" class="catalog"><div class="loading">Loading the latest DramaBox dramas…</div></div>
+  </section>
+
+  <section id="how-it-works" class="section">
+    <div class="section-heading"><h2>How it works</h2></div>
+    <div class="steps">
+      <div class="step"><span class="num">1</span><h3>Search or browse</h3><p>Type a title, or scroll what DramaBox has just added. Filter by genre to narrow things down.</p></div>
+      <div class="step"><span class="num">2</span><h3>Check the details</h3><p>Open a drama to see its synopsis, genre tags and the full episode count before you commit.</p></div>
+      <div class="step"><span class="num">3</span><h3>Watch what's unlocked</h3><p>Play any episode DramaBox has made free. Locked episodes stay locked until DramaBox opens them.</p></div>
+    </div>
+  </section>
+
+  <section id="faq" class="section">
+    <div class="section-heading"><h2>Need to know</h2></div>
+    <div class="faq">
+      <details><summary>What is DramaShort?</summary><p>An independent search and discovery catalogue for Chinese short dramas. It isn't a streaming service of its own — it reads listings, synopses and episode availability from DramaBox and lets you watch whatever episodes DramaBox has already unlocked.</p></details>
+      <details><summary>Why are some episodes locked?</summary><p>Episode locks are set by DramaBox, not by DramaShort. Short-drama platforms typically release the first few episodes free and unlock later ones through in-app purchases, ads or time-gated access in their own apps. DramaShort shows the lock status exactly as DramaBox reports it and does not attempt to bypass it.</p></details>
+      <details><summary>Which platforms does DramaShort search?</summary><p>Currently DramaBox. Support for additional short-drama platforms is planned.</p></details>
+      <details><summary>Is DramaShort affiliated with DramaBox?</summary><p>No. DramaShort is an independent discovery catalogue. Drama titles, artwork, descriptions and video streams belong to their respective copyright owners.</p></details>
+    </div>
+  </section>
+
+  <section id="watch-page" class="watch-page" hidden>
+    <div class="watch-topline">
+      <button id="back-to-catalog" class="back-button" type="button">← <span>Back to dramas</span></button>
+      <span class="watch-source">DRAMABOX</span>
+    </div>
+    <div id="episode-player" class="episode-player"><div class="player-placeholder"><span>▶</span><p>Preparing your episode…</p></div></div>
+    <div class="episode-controls">
+      <button id="previous-episode" class="episode-nav" type="button" disabled>‹ Previous</button>
+      <span id="current-episode-label" class="current-episode-label">Episode —</span>
+      <button id="next-episode" class="episode-nav" type="button" disabled>Next ›</button>
+    </div>
+    <div class="episode-picker">
+      <label for="episode-select">Episode</label>
+      <select id="episode-select" disabled><option>Loading episodes…</option></select>
+      <span id="episode-count" class="count-pill"></span>
+    </div>
+    <div class="watch-info">
+      <h1 id="watch-title"></h1>
+      <p id="watch-tags" class="watch-tags"></p>
+      <p id="watch-description" class="watch-description"></p>
+      <ul id="episode-static-list" class="episode-static-list"></ul>
+    </div>
+    <p class="watch-disclaimer">Video availability and playback are provided by DramaBox. Locked episodes remain unavailable here until DramaBox unlocks them.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <a class="brand" href="/"><span class="brand-word">Drama<b>Short</b></span></a>
+      <p>An independent discovery catalogue for Chinese short dramas. Content belongs to its respective owners.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Site</h4>
+      <ul><li><a href="/#discover">Discover</a></li><li><a href="/#how-it-works">How it works</a></li><li><a href="/#faq">FAQ</a></li></ul>
+    </div>
+    <div class="footer-col">
+      <h4>Platforms</h4>
+      <ul><li>DramaBox — live</li><li>ReelShort — planned</li><li>StarShort — planned</li></ul>
+    </div>
+  </div>
+  <p class="footer-bottom">© <span id="year"></span> DramaShort. Drama listings, artwork and episode streams are provided by DramaBox and belong to their respective rights holders.</p>
+</footer>
+
+<script>document.getElementById("year").textContent=new Date().getFullYear()</script>
+<script src="/app.js?v=marquee-1" defer></script>
+</body>
+</html>

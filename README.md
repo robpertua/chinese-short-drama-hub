@@ -2,6 +2,27 @@
 
 Responsive short-drama discovery catalogue powered by a Cloudflare Worker and the DramaBos API.
 
+## Redesign & SEO notes (this change)
+- Full visual redesign: a "marquee / film-strip" direction — condensed display type (Big Shoulders Display + Inter), three purposeful accent colors instead of a single flat tint, true 2:3 movie-poster card ratios with in-image hover reveal, a functional genre filter rail, and real static "How it works" / FAQ sections instead of decorative filler.
+- SEO essentials: `robots.txt`, a dynamic `/sitemap.xml` (homepage + every drama currently visible in DramaBox's own latest/trending shelves, capped at 300 URLs), per-page `<title>`/meta description/canonical/Open Graph, `WebSite` + `FAQPage` JSON-LD on the homepage.
+- Deeper fix — real per-drama URLs: drama cards are now genuine `<a href="/drama/{id}">` links (not just `onclick` divs). Visiting `/drama/:id` directly (or as a crawler) hits a new Worker route that server-renders that drama's real title, synopsis, genre tags and episode list (with lock status) straight into the HTML — plus `CreativeWorkSeries` + `BreadcrumbList` JSON-LD and per-drama Open Graph/canonical tags — before any client JS runs. The same `app.js` then hydrates that page into the interactive player. Previously the whole site was a single client-rendered page with no indexable per-drama content.
+- Locked-episode handling is unchanged: the Worker still returns `403` for locked episodes and the UI still disables them. This project intentionally does not attempt to unlock or bypass provider paywalls — see "Rights and content restrictions" below.
+
+## Connecting the droidhubph.online domain
+The zone for `droidhubph.online` already lives on this Cloudflare account, so no separate DNS changes are needed — `wrangler.toml` now includes:
+```toml
+[[routes]]
+pattern = "droidhubph.online"
+custom_domain = true
+
+[[routes]]
+pattern = "www.droidhubph.online"
+custom_domain = true
+```
+Run `npx wrangler deploy` and Cloudflare will attach the domain as a Custom Domain for this Worker automatically (it manages the DNS record itself). If deploy reports a conflict, the domain is likely already attached to a different Worker or Pages project in this account — detach it there first, or add it manually from the dashboard instead: **Workers & Pages → this Worker → Settings → Domains & Routes → Add → Custom Domain**.
+
+Once live, submit `https://droidhubph.online/sitemap.xml` in Google Search Console / Bing Webmaster Tools.
+
 ## Current integration
 - Provider search: DramaBox, ReelShort, StarShort, ShortMax, FlickReels, DramaBite, FreeReels, Melolo and HappyShort.
 - Drama details and episode lists.
