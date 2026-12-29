@@ -40,7 +40,18 @@ catalog.addEventListener("click",e=>{
   openDrama(id);
 });
 
-function findVideoUrl(v,depth=0){if(depth>7||v==null)return"";if(typeof v==="string")return /^https?:\\/\\//i.test(v)&&(/\\.m3u8(\\?|$)|\\.mp4(\\?|$)|\\.mpd(\\?|$)/i.test(v))?v:"";if(Array.isArray(v)){for(const x of v){const u=findVideoUrl(x,depth+1);if(u)return u}return""}if(typeof v==="object"){for(const k of ["url","play_url","playUrl","video_url","videoUrl","main_url","src","hls","mp4"]){const u=findVideoUrl(v[k],depth+1);if(u)return u}for(const [k,x]of Object.entries(v)){if(["cover","thumbnail","poster","image"].includes(k))continue;const u=findVideoUrl(x,depth+1);if(u)return u}}return""}
+function findVideoUrl(v,depth=0){
+ if(depth>7||v==null)return "";
+ if(typeof v==="string"){
+  try{const u=new URL(v);const p=u.pathname.toLowerCase();return (u.protocol==="https:"||u.protocol==="http:")&&(/\\.(m3u8|mp4|mpd)$/i.test(p))?v:""}catch{return ""}
+ }
+ if(Array.isArray(v)){for(const x of v){const u=findVideoUrl(x,depth+1);if(u)return u}return ""}
+ if(typeof v==="object"){
+  for(const k of ["url","play_url","playUrl","video_url","videoUrl","main_url","src","hls","mp4"]){const u=findVideoUrl(v[k],depth+1);if(u)return u}
+  for(const [k,x]of Object.entries(v)){if(["cover","thumbnail","poster","image"].includes(k))continue;const u=findVideoUrl(x,depth+1);if(u)return u}
+ }
+ return "";
+}
 let currentSource="dramabox",currentQualityList=[];
 function renderQualityOptions(list,activeUrl){
  const select=$("#quality-select");
