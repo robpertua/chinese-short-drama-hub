@@ -26,14 +26,14 @@ function pagePropsFromHtml(html) {
 }
 
 async function getBuildId(html) {
+  // Prefer the authoritative Next.js buildId embedded in __NEXT_DATA__.
   const data = nextDataFromHtml(html);
   if (data?.buildId) return data.buildId;
-  const marker = "_next/static/";
-  const position = html.indexOf(marker);
-  if (position < 0) return null;
-  const start = position + marker.length;
-  const end = html.indexOf("/", start);
-  return end > start ? html.slice(start, end) : null;
+
+  // Only accept the build-manifest URL pattern. Do not treat generic
+  // asset folders such as "_next/static/chunks/" as a build ID.
+  const match = html.match(/_next\/static\/([^/"']+)\/_buildManifest\.js/);
+  return match ? match[1] : null;
 }
 
 async function nextPage(segments = [], query = "") {
