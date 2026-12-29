@@ -9,19 +9,25 @@ Responsive short-drama discovery catalogue powered by a Cloudflare Worker and th
 - Locked-episode handling is unchanged: the Worker still returns `403` for locked episodes and the UI still disables them. This project intentionally does not attempt to unlock or bypass provider paywalls — see "Rights and content restrictions" below.
 
 ## Connecting the droidhubph.online domain
-The zone for `droidhubph.online` already lives on this Cloudflare account, so no separate DNS changes are needed — `wrangler.toml` now includes:
+The root of `droidhubph.online` currently runs a different, existing website that needs to keep working, so this project is routed to the **`drama` subdomain** instead of the apex — `wrangler.toml` now includes:
 ```toml
 [[routes]]
-pattern = "droidhubph.online"
+pattern = "drama.droidhubph.online"
 custom_domain = true
-
-[[routes]]
-pattern = "www.droidhubph.online"
-custom_domain = true
+zone_name = "droidhubph.online"
 ```
-Run `npx wrangler deploy` and Cloudflare will attach the domain as a Custom Domain for this Worker automatically (it manages the DNS record itself). If deploy reports a conflict, the domain is likely already attached to a different Worker or Pages project in this account — detach it there first, or add it manually from the dashboard instead: **Workers & Pages → this Worker → Settings → Domains & Routes → Add → Custom Domain**.
+(Want a different subdomain name, e.g. `app.` or `watch.`? Change the `pattern` above — nothing else needs to change.)
 
-Once live, submit `https://droidhubph.online/sitemap.xml` in Google Search Console / Bing Webmaster Tools.
+**One-time setup, before the first deploy of this route can succeed:**
+1. `droidhubph.online` must exist as a **zone** in the Cloudflare account this project deploys to (Custom Domain routes are per-account; zones are per root domain, even for a subdomain route). In the dashboard: **Add a site** → enter `droidhubph.online` → pick the Free plan. Cloudflare will scan and import the domain's existing DNS records.
+2. **Before changing anything at the registrar**, double-check Cloudflare's scan picked up every DNS record the *existing* site on the root domain relies on (A/AAAA/CNAME/MX/TXT, etc.) — switching nameservers moves *all* DNS for the domain to Cloudflare, not just this project's. If something looks missing, add it manually in Cloudflare's DNS tab before proceeding.
+3. At your domain registrar, change `droidhubph.online`'s nameservers to the two Cloudflare gives you for this zone.
+4. Wait for Cloudflare to show the zone as **Active** (usually minutes, sometimes longer).
+5. Re-run `npx wrangler deploy`. Cloudflare will attach `drama.droidhubph.online` as a Custom Domain automatically — it manages the DNS record for that subdomain itself; the existing root/`www` records you kept in step 2 are untouched.
+
+If deploy still reports a conflict, that subdomain is likely already attached to a different Worker or Pages project in this account — detach it there first, or add it manually from the dashboard instead: **Workers & Pages → this Worker → Settings → Domains & Routes → Add → Custom Domain**.
+
+Once live, submit `https://drama.droidhubph.online/sitemap.xml` in Google Search Console / Bing Webmaster Tools.
 
 ## Current integration
 - Provider search: DramaBox, ReelShort, StarShort, ShortMax, FlickReels, DramaBite, FreeReels, Melolo and HappyShort.
