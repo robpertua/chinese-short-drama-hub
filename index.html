@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=catalogue-fix-1">
+<link rel="stylesheet" href="/styles.css?v=streaming-ui-1">
 
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"DramaShort","url":"https://drama.droidhubph.online/","description":"Discover Chinese short dramas from DramaBox.","potentialAction":{"@type":"SearchAction","target":"https://drama.droidhubph.online/?q={search_term_string}","query-input":"required name=search_term_string"}}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
@@ -36,58 +36,42 @@
     <span class="brand-word">Drama<b>Short</b></span>
   </a>
   <nav>
-    <a href="#discover">Discover</a>
+    <a href="#browse">Browse</a>
     <a href="#how-it-works">How it works</a>
     <a href="#faq">FAQ</a>
   </nav>
+  <form class="topbar-search" role="search" onsubmit="return false">
+    <label class="searchbox">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <input id="search" type="search" placeholder="Search…" autocomplete="off" aria-label="Search drama titles">
+    </label>
+  </form>
 </header>
 
 <main>
-  <section class="hero">
-    <div class="hero-copy">
-      <h1>Big stories.<br>Short <em>episodes.</em></h1>
-      <p class="lede">Browse Chinese short dramas from the DramaBox catalogue, then play episodes through ReelFren.</p>
-      <form class="hero-search" role="search" onsubmit="return false">
-        <label class="searchbox">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          <input id="search-hero" type="search" placeholder="Search a drama title…" autocomplete="off" aria-label="Search drama titles">
-        </label>
-        <a href="#discover" class="btn btn-primary">Search</a>
-      </form>
-      <p class="hero-note">DramaBox catalogue · ReelFren playback</p>
-    </div>
-    <div class="filmstrip" aria-hidden="true">
-      <div class="reel r1"><span>EP 01</span><b>重逢<br>总裁</b></div>
-      <div class="reel r2"><span>EP 12</span><b>命运<br>轮回</b></div>
-      <div class="reel r3"><span>EP 07</span><b>豪门<br>逆袭</b></div>
-      <div class="reel r4"><span>EP 24</span><b>错嫁<br>新娘</b></div>
-    </div>
+  <!-- Spotlight: rotating featured dramas (filled in by app.js from the catalogue) -->
+  <section id="spotlight" class="spotlight" aria-label="Spotlight dramas" aria-roledescription="carousel">
+    <h1 class="sr-only">DramaShort — Chinese short dramas</h1>
+    <div id="spotlight-stage" class="spotlight-stage"><div class="spotlight-skeleton" aria-hidden="true"></div></div>
+    <div id="spotlight-dots" class="spotlight-dots"></div>
   </section>
 
-  <div class="genre-rail-wrap">
-    <div class="genre-rail" id="genre-rail" role="group" aria-label="Filter the dramas shown below by genre">
+  <!-- Genre bar: buttons are built from the tags DramaBox actually returns -->
+  <div class="genre-rail-wrap" id="genres">
+    <div class="genre-rail" id="genre-rail" role="group" aria-label="Filter dramas by genre">
       <button class="genre-pill" type="button" data-genre="" aria-pressed="true">All genres</button>
-      <button class="genre-pill" type="button" data-genre="romance">Romance</button>
-      <button class="genre-pill" type="button" data-genre="revenge">Revenge</button>
-      <button class="genre-pill" type="button" data-genre="ceo">CEO</button>
-      <button class="genre-pill" type="button" data-genre="billionaire">Billionaire</button>
-      <button class="genre-pill" type="button" data-genre="fantasy">Fantasy</button>
-      <button class="genre-pill" type="button" data-genre="rebirth">Rebirth</button>
-      <button class="genre-pill" type="button" data-genre="family">Family</button>
     </div>
   </div>
 
-  <section id="discover" class="section">
+  <section id="browse" class="section browse">
     <div class="section-heading">
-      <h2>Discover dramas</h2>
-      <span id="result-count" class="count-pill">0 results</span>
+      <h2 id="browse-title">Browse dramas</h2>
+      <div class="heading-tools">
+        <button id="clear-search" class="quiet-button" type="button" hidden>Clear search</button>
+        <span id="result-count" class="count-pill"></span>
+      </div>
     </div>
-    <div class="search-row">
-      <label class="searchbox"><span style="padding-right:2px">⌕</span><input id="search" type="search" placeholder="Search drama titles…" autocomplete="off"></label>
-      <button id="clear-search" class="quiet-button" type="button">Clear</button>
-    </div>
-    <div class="provider-row"><label for="provider">Source platform</label><select id="provider"><option value="dramabox">DramaBox</option></select></div>
-    <div id="catalog" class="catalog"><div class="loading">Loading the latest DramaBox dramas…</div></div>
+    <div id="catalog" class="rows" aria-live="polite"><div class="loading">Loading the latest DramaBox dramas…</div></div>
   </section>
 
   <section id="how-it-works" class="section">
@@ -137,6 +121,8 @@
       <p id="watch-description" class="watch-description"></p>
       <ul id="episode-static-list" class="episode-static-list"></ul>
     </div>
+    <!-- Similar dramas carousel (filled in by app.js) -->
+    <div id="similar-mount" class="similar"></div>
     <p class="watch-disclaimer">Video availability is determined by the source platforms. Episode availability is provided by ReelFren.</p>
   </section>
 </main>
@@ -149,7 +135,7 @@
     </div>
     <div class="footer-col">
       <h4>Site</h4>
-      <ul><li><a href="/#discover">Discover</a></li><li><a href="/#how-it-works">How it works</a></li><li><a href="/#faq">FAQ</a></li></ul>
+      <ul><li><a href="/#browse">Browse</a></li><li><a href="/#how-it-works">How it works</a></li><li><a href="/#faq">FAQ</a></li></ul>
     </div>
     <div class="footer-col">
       <h4>Platforms</h4>
@@ -160,6 +146,6 @@
 </footer>
 
 <script>document.getElementById("year").textContent=new Date().getFullYear()</script>
-<script src="/app.js?v=reelfren-catalogue-playback-4" defer></script>
+<script src="/app.js?v=streaming-ui-1" defer></script>
 </body>
 </html>

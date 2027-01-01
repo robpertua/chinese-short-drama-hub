@@ -64,7 +64,7 @@ function normalizeBook(book) {
     title: String(pick(book, ["bookName", "title", "name"], "Untitled drama")),
     poster: String(pick(book, ["cover", "coverWap", "coverCutWap", "coverUrl"])),
     description: String(pick(book, ["introduction", "description", "summary"])),
-    genre: Array.isArray(tags) ? tags.map(x => typeof x === "string" ? x : x?.name || "").filter(Boolean) : [],
+    genre: Array.isArray(tags) ? tags.map(x => typeof x === "string" ? x : x?.name || x?.tagName || x?.tagEnName || "").map(x => String(x).trim()).filter(Boolean) : [],
     episodes: Number(pick(book, ["chapterCount", "totalChapterNum", "episodeCount"], 0)) || 0,
     language: "English",
     status: book.status === 1 ? "Completed" : "Ongoing"
@@ -201,10 +201,19 @@ export default {
         } else {
           books = [...(props.bigList || []), ...shelves.flatMap(s => s.items || [])];
         }
-        const unique = new Map();
-        for (const book of books) { const item = normalizeBook(book); if (item?.id) unique.set(item.id, item); }
-        const items = [...unique.values()];
-        return json({ items, provider: "dramabox", feed, source: "DramaBox", total: items.length });
+        const uniqueItems = (list) => {
+          const unique = new Map();
+          for (const book of list || []) { const item = normalizeBook(book); if (item?.id) unique.set(item.id, item); }
+          return [...unique.values()];
+        };
+        const items = uniqueItems(books);
+        // Extra structure for the streaming-style UI: the big promo list becomes the
+        // "Spotlight" slider and each DramaBox shelf becomes a carousel row.
+        const featured = uniqueItems(props.bigList).filter(x => x.poster);
+        const shelfRows = shelves
+          .map(s => ({ name: String(s?.name || s?.title || "").trim(), items: uniqueItems(s?.items) }))
+          .filter(s => s.name && s.items.length);
+        return json({ items, featured, shelves: shelfRows, provider: "dramabox", feed, source: "DramaBox", total: items.length });
       }
       if (url.pathname === "/api/search") {
         if (query.length < 2) return json({ items: [], provider: "dramabox", message: "Enter at least two characters to search." });
