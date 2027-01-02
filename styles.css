@@ -345,3 +345,8 @@ body.hydrated .episode-static-list{display:none}
 .quality-row select{flex:1;min-width:0;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:13px var(--body)}
 .quality-row select:disabled{opacity:.55}
 .alternate-player-note{margin:8px 0 0;color:var(--muted-2);font-size:11.5px;line-height:1.5}
+
+/* Crawlable drama links rendered by the worker; app.js replaces #catalog on load. */
+.seo-drama-list{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px}
+.seo-drama-list a{color:inherit;opacity:.75;text-decoration:none}
+.seo-drama-list a:hover{opacity:1;text-decoration:underline}

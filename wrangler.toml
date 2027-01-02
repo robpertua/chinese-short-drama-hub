@@ -13,7 +13,7 @@ workers_dev = true
 [assets]
 directory = "./"
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/drama/*", "/sitemap.xml"]
+run_worker_first = ["/", "/api/*", "/drama/*", "/sitemap.xml"]
 
 [vars]
 # Set CATALOG_API_URL only after verifying provider API rights and response format.
