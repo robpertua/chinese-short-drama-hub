@@ -138,13 +138,13 @@ function ensureCatalog(){
 }
 async function loadCatalog(){
   const searchPending=()=>state.query.trim().length>=2&&state.results===null;
-  if(!state.query.trim()){catalog.className="rows";catalog.innerHTML='<div class="loading">Loading the latest DramaBox dramas…</div>'}
+  if(!state.query.trim()){catalog.className="rows";catalog.innerHTML='<div class="loading">Loading the latest dramas…</div>'}
   try{
     await ensureCatalog();
-    if(!state.items.length){showCatalogError("DramaBox responded, but no titles were returned.");return}
+    if(!state.items.length){showCatalogError("The third-party catalogue service returned no titles.");return}
     if(!searchPending())render();
   }catch(e){
-    if(state.query.trim().length<2)showCatalogError(`${e.message}. DramaBox may be temporarily unavailable.`);
+    if(state.query.trim().length<2)showCatalogError(`${e.message}. The third-party catalogue service may be temporarily unavailable.`);
   }
 }
 async function search(){
@@ -157,14 +157,14 @@ async function search(){
   state.activeGenre="";syncPills();
   $("#spotlight").hidden=true;$("#clear-search").hidden=false;$("#browse").classList.add("is-grid");
   $("#browse-title").textContent=`Results for “${q}”`;$("#result-count").textContent="";
-  catalog.className="rows";catalog.innerHTML='<div class="loading">Searching DramaBox…</div>';
+  catalog.className="rows";catalog.innerHTML='<div class="loading">Searching dramas…</div>';
   try{
     const d=await fetchJson("/api/search?q="+encodeURIComponent(q));
     if(state.query.trim()!==q)return;
     state.results=d.items||[];render();
   }catch(e){
     if(state.query.trim()!==q)return;
-    showCatalogError(`${e.message}. DramaBox may be temporarily unavailable.`);
+    showCatalogError(`${e.message}. The third-party catalogue service may be temporarily unavailable.`);
     $("#clear-search").hidden=false;
   }
 }
