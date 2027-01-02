@@ -4,31 +4,62 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0e0b12">
-<meta name="description" content="Discover Chinese short dramas from the DramaBox catalogue and watch episodes through ReelFren.">
+<meta name="description" content="Discover Chinese short dramas on DramaShort. Browse DramaBox titles, explore genres and episode guides, and watch available episodes through our ReelFren playback integration.">
 <link rel="canonical" href="https://drama.droidhubph.online/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="DramaShort">
-<meta property="og:title" content="DramaShort — Chinese Short Dramas, One Search Away">
-<meta property="og:description" content="Search Chinese short dramas from DramaBox, read synopses and episode lists, and watch whatever DramaBox has unlocked.">
+<meta property="og:title" content="DramaShort — Discover Chinese Short Dramas Online">
+<meta property="og:description" content="Browse Chinese mini dramas, explore genres and story descriptions, and check episode availability in one easy-to-use catalogue.">
 <meta property="og:url" content="https://drama.droidhubph.online/">
-<meta name="twitter:card" content="summary">
+<meta name="twitter:card" content="summary">\n<meta name="twitter:title" content="DramaShort — Discover Chinese Short Dramas Online">\n<meta name="twitter:description" content="Browse Chinese mini dramas, explore genres and story descriptions, and check episode availability in one easy-to-use catalogue.">
 
-<title>DramaShort — Chinese Short Dramas, One Search Away</title>
+<title>DramaShort | Chinese Short Dramas & Mini Drama Catalogue</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/styles.css?v=streaming-ui-1">
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"DramaShort","url":"https://drama.droidhubph.online/","description":"Discover Chinese short dramas from DramaBox.","potentialAction":{"@type":"SearchAction","target":"https://drama.droidhubph.online/?q={search_term_string}","query-input":"required name=search_term_string"}}</script>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
-{"@type":"Question","name":"What is DramaShort?","acceptedAnswer":{"@type":"Answer","text":"DramaShort is an independent search and discovery catalogue for Chinese short dramas. It is not a streaming service of its own — it reads listings, synopses and episode availability from DramaBox and lets you watch whatever episodes DramaBox has already unlocked."}},
-{"@type":"Question","name":"Why are some episodes locked?","acceptedAnswer":{"@type":"Answer","text":"Episode locks are set by DramaBox, not by DramaShort. Short-drama platforms typically release the first few episodes free and unlock later ones through in-app purchases, ads or time-gated access on their own apps. DramaShort shows the lock status exactly as DramaBox reports it and does not attempt to bypass it."}},
-{"@type":"Question","name":"Which platforms does DramaShort search?","acceptedAnswer":{"@type":"Answer","text":"DramaShort currently searches DramaBox. Support for additional short-drama platforms is planned."}},
-{"@type":"Question","name":"Is DramaShort affiliated with DramaBox?","acceptedAnswer":{"@type":"Answer","text":"No. DramaShort is an independent discovery catalogue. Drama titles, artwork, descriptions and video streams belong to their respective copyright owners."}}
-]}</script>
+<script type="application/ld+json">{
+  "@context":"https://schema.org",
+  "@type":"WebSite",
+  "name":"DramaShort",
+  "url":"https://drama.droidhubph.online/",
+  "description":"An independent catalogue for discovering Chinese short dramas, mini dramas, story summaries, genres and episode availability."
+}</script>
+<script type="application/ld+json">{
+  "@context":"https://schema.org",
+  "@type":"FAQPage",
+  "mainEntity":[
+    {
+      "@type":"Question",
+      "name":"What is DramaShort?",
+      "acceptedAnswer":{"@type":"Answer","text":"DramaShort is an independent discovery catalogue for Chinese short dramas and mini dramas. You can browse titles, explore genres, read available story descriptions and check episode information. DramaShort does not own or produce the dramas listed on the site."}
+    },
+    {
+      "@type":"Question",
+      "name":"Why does DramaShort show advertisements?",
+      "acceptedAnswer":{"@type":"Answer","text":"Advertisements help support the ongoing operation, maintenance and improvement of DramaShort. If you use an ad blocker, consider allowing ads on the site if you are comfortable doing so."}
+    },
+    {
+      "@type":"Question",
+      "name":"Where do the drama listings and episodes come from?",
+      "acceptedAnswer":{"@type":"Answer","text":"DramaShort currently uses DramaBox as its catalogue source for drama listings and search. Episode playback is provided through a ReelFren integration. These are third-party services and are not operated by DramaShort."}
+    },
+    {
+      "@type":"Question",
+      "name":"Are all episodes available to watch?",
+      "acceptedAnswer":{"@type":"Answer","text":"Episode availability can vary by title, episode and third-party playback source. DramaShort cannot guarantee that every listed episode will be playable at all times."}
+    },
+    {
+      "@type":"Question",
+      "name":"Is DramaShort affiliated with DramaBox or ReelFren?",
+      "acceptedAnswer":{"@type":"Answer","text":"No. DramaShort is an independent project and is not affiliated with, endorsed by or operated by DramaBox or ReelFren. Drama titles, artwork, descriptions and video streams belong to their respective owners."}
+    }
+  ]
+}</script>
 </head>
 <body>
 <header class="topbar">
@@ -51,7 +82,7 @@
 <main>
   <!-- Spotlight: rotating featured dramas (filled in by app.js from the catalogue) -->
   <section id="spotlight" class="spotlight" aria-label="Spotlight dramas" aria-roledescription="carousel">
-    <h1 class="sr-only">DramaShort — A.I short dramas</h1>
+    <h1 class="sr-only">Discover Chinese Short Dramas and Mini Dramas on DramaShort</h1>
     <div id="spotlight-stage" class="spotlight-stage"><div class="spotlight-skeleton" aria-hidden="true"></div></div>
     <div id="spotlight-dots" class="spotlight-dots"></div>
   </section>
@@ -71,32 +102,33 @@
         <span id="result-count" class="count-pill"></span>
       </div>
     </div>
-    <div id="catalog" class="rows" aria-live="polite"><div class="loading">Loading the latest Dramashorts dramas…</div></div>
+    <div id="catalog" class="rows" aria-live="polite"><div class="loading">Loading the latest Chinese short dramas…</div></div>
   </section>
 
   <section id="how-it-works" class="section">
     <div class="section-heading"><h2>How it works</h2></div>
     <div class="steps">
-      <div class="step"><span class="num">1</span><h3>Search or browse</h3><p>Type a title, or scroll what Currently has just added. Filter by genre to narrow things down.</p></div>
-      <div class="step"><span class="num">2</span><h3>Check the details</h3><p>Open a drama to see its synopsis, genre tags and the full episode count before you commit.</p></div>
-      <div class="step"><span class="num">3</span><h3>Watch what's unlocked</h3><p>Choose an episode and play it through Third party sources. Episode availability is determined by Third party sources.</p></div>
+      <div class="step"><span class="num">1</span><h3>Search or browse</h3><p>Search for a Chinese short drama by title, browse recently listed stories, or choose a genre to find something that matches your interests.</p></div>
+      <div class="step"><span class="num">2</span><h3>Check the details</h3><p>Open a title to read its available story description, review genre tags and check the episode information before watching.</p></div>
+      <div class="step"><span class="num">3</span><h3>Watch what's unlocked</h3><p>Select an episode to start playback through our ReelFren integration. Playback and episode availability depend on the third-party source and may change.</p></div>
     </div>
   </section>
 
   <section id="faq" class="section">
-    <div class="section-heading"><h2>Need to know</h2></div>
+    <div class="section-heading"><h2>Frequently asked questions about DramaShort</h2></div>
     <div class="faq">
-      <details><summary>What is DramaShort?</summary><p>Drwma short lets you watch A.i Generated Dramas.</p></details>
-      <details><summary>Why there are some ads ?</summary><p>Ads helps us continue and maintain our servers please reconsider whitelisting Us</p></details>
-      <details><summary>Which platforms does DramaShort search?</summary><p>Third party sources provides the catalogue and search; Third party sources provides episode playback.</p></details>
-      <details><summary>Is DramaShort affiliated with DramaBox?</summary><p>No. DramaShort is an independent discovery catalogue. Drama titles, artwork, descriptions and video streams belong to their respective copyright owners.</p></details>
+      <details><summary>What is DramaShort?</summary><p>DramaShort is an independent discovery catalogue for Chinese short dramas and mini dramas. Browse titles, explore genres, read available story descriptions and check episode information in one place. We do not own or produce the dramas listed on this site.</p></details>
+      <details><summary>Why does DramaShort show advertisements?</summary><p>Advertisements help support the ongoing operation, maintenance and improvement of DramaShort. If you use an ad blocker, consider allowing ads on the site if you are comfortable doing so.</p></details>
+      <details><summary>Where do the drama listings and episodes come from?</summary><p>DramaShort currently uses DramaBox as its catalogue source for drama listings and search. Episode playback is provided through a ReelFren integration. Both are third-party services and are not operated by DramaShort.</p></details>
+      <details><summary>Are all episodes available to watch?</summary><p>Episode availability can vary by title, episode and third-party playback source. We cannot guarantee that every listed episode will be playable at all times.</p></details>
+      <details><summary>Is DramaShort affiliated with DramaBox or ReelFren?</summary><p>No. DramaShort is an independent project and is not affiliated with, endorsed by or operated by DramaBox or ReelFren. Drama titles, artwork, descriptions and video streams belong to their respective owners.</p></details>
     </div>
   </section>
 
   <section id="watch-page" class="watch-page" hidden>
     <div class="watch-topline">
       <button id="back-to-catalog" class="back-button" type="button">← <span>Back to dramas</span></button>
-      <span class="watch-source">DRAMABOX</span>
+      <span class="watch-source">REELFREN PLAYBACK</span>
     </div>
     <div id="episode-player" class="episode-player"><div class="player-placeholder"><span>▶</span><p>Preparing your episode…</p></div></div>
     <div class="episode-controls">
@@ -123,7 +155,7 @@
     </div>
     <!-- Similar dramas carousel (filled in by app.js) -->
     <div id="similar-mount" class="similar"></div>
-    <p class="watch-disclaimer">Video availability is determined by the source platforms. Episode availability is provided by Third party sources.</p>
+    <p class="watch-disclaimer">Playback is provided through a third-party integration. Video availability and episode access may vary by title and source.</p>
   </section>
 </main>
 
@@ -131,7 +163,7 @@
   <div class="footer-grid">
     <div class="footer-brand">
       <a class="brand" href="/"><span class="brand-word">Drama<b>Short</b></span></a>
-      <p>An independent discovery catalogue for Chinese short dramas. Content belongs to its respective owners.</p>
+      <p>Discover Chinese short dramas and mini dramas, browse story descriptions and genres, and check episode information. All third-party content remains the property of its respective owners.</p>
     </div>
     <div class="footer-col">
       <h4>Site</h4>
@@ -139,10 +171,10 @@
     </div>
     <div class="footer-col">
       <h4>Platforms</h4>
-      <ul><li>DramaBox — live</li><li>ReelShort — planned</li><li>StarShort — planned</li></ul>
+      <ul><li>DramaBox — catalogue source</li><li>ReelFren — playback integration</li></ul>
     </div>
   </div>
-  <p class="footer-bottom">© <span id="year"></span> DramaShort. Do not host any video files. all videos belong to their respective rights holders.</p>
+  <p class="footer-bottom">© <span id="year"></span> DramaShort. An independent discovery project. All drama titles, artwork and video content belong to their respective rights holders.</p>
 </footer>
 
 <script>document.getElementById("year").textContent=new Date().getFullYear()</script>
