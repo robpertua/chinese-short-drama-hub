@@ -23,8 +23,9 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=streaming-ui-2">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap"></noscript>
+<link rel="stylesheet" href="/styles.css?v=streaming-ui-3">
 
 <script type="application/ld+json">{
   "@context":"https://schema.org",
@@ -177,11 +178,11 @@
       <p>Discover Chinese short dramas and mini dramas, browse story descriptions and genres, and check episode information. All third-party content remains the property of its respective owners.</p>
     </div>
     <div class="footer-col">
-      <h4>Site</h4>
+      <h3>Site</h3>
       <ul><li><a href="/#browse">Browse</a></li><li><a href="/#how-it-works">How it works</a></li><li><a href="/#faq">FAQ</a></li></ul>
     </div>
     <div class="footer-col">
-      <h4>Content sources</h4>
+      <h3>Content sources</h3>
       <ul><li>Third-party catalogue services</li><li>Third-party playback services</li></ul>
     </div>
   </div>
@@ -189,6 +190,6 @@
 </footer>
 
 <script>document.getElementById("year").textContent=new Date().getFullYear()</script>
-<script src="/app.js?v=streaming-ui-2" defer></script>
+<script src="/app.js?v=streaming-ui-3" defer></script>
 </body>
 </html>

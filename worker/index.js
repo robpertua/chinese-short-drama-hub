@@ -216,6 +216,8 @@ async function renderHomePage(request, env) {
       links.push(`<li><a href="/drama/${encodeURIComponent(item.id)}">${escapeHtml(item.title)}</a></li>`);
       if (links.length >= 60) break;
     }
+    const lead = (props.bigList || []).map(normalizeBook).find((b) => b?.poster && /^https:\/\//.test(b.poster));
+    if (lead) html = html.replace("</head>", () => `<link rel="preload" as="image" href="${escapeHtml(lead.poster)}" fetchpriority="high"></head>`);
     if (links.length) {
       const loading = '<div class="loading">Loading the latest Chinese short dramas…</div>';
       html = html.replace(loading, () => `${loading}<ul class="seo-drama-list">${links.join("")}</ul>`);
