@@ -194,6 +194,36 @@ async function renderSitemap(origin) {
   return new Response(body, { status: 200, headers: { "content-type": "application/xml;charset=utf-8", "cache-control": "public, max-age=3600" } });
 }
 
+// Server-renders "/" with a plain list of crawlable links to the dramas currently
+// on DramaBox's shelves. Without it the homepage HTML only says "Loading…" and
+// crawlers have to run app.js to discover any drama page. app.js replaces the
+// whole #catalog element on load, so visitors never see this list twice.
+async function renderHomePage(request, env) {
+  const origin = new URL(request.url).origin;
+  const shellResponse = await env.ASSETS.fetch(new Request(origin + "/", { headers: request.headers }));
+  if (!shellResponse.ok) return shellResponse;
+  let html = await shellResponse.text();
+  try {
+    const props = await nextPage([]);
+    const shelves = props.smallData || [];
+    const books = [...(props.bigList || []), ...shelves.flatMap((s) => s.items || [])];
+    const seen = new Set();
+    const links = [];
+    for (const book of books) {
+      const item = normalizeBook(book);
+      if (!item?.id || !VALID_ID.test(item.id) || seen.has(item.id)) continue;
+      seen.add(item.id);
+      links.push(`<li><a href="/drama/${encodeURIComponent(item.id)}">${escapeHtml(item.title)}</a></li>`);
+      if (links.length >= 60) break;
+    }
+    if (links.length) {
+      const loading = '<div class="loading">Loading the latest Chinese short dramas…</div>';
+      html = html.replace(loading, () => `${loading}<ul class="seo-drama-list">${links.join("")}</ul>`);
+    }
+  } catch { /* serve the plain shell; app.js still loads the catalogue client-side */ }
+  return new Response(html, { status: 200, headers: { "content-type": "text/html;charset=utf-8", "cache-control": "public, max-age=300" } });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -201,6 +231,7 @@ export default {
     if (request.method !== "GET") return fail("Method not allowed.", 405);
     if (url.pathname === "/api/health") return json({ ok: true, service: "DramaShort API", provider: "DramaBox", integration: "DramaBox catalogue with ReelFren playback", authRequired: false, endpoints: ["catalog", "search", "detail", "episodes", "stream", "reelfren/stream"] });
     if (url.pathname === "/sitemap.xml") return renderSitemap(url.origin);
+    if (url.pathname === "/") return renderHomePage(request, env);
     const dramaMatch = url.pathname.match(/^\/drama\/([^/]+)\/?$/);
     if (dramaMatch) {
       let id = "";
