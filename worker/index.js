@@ -91,6 +91,11 @@ async function getDrama(bookId) {
 }
 
 const escapeHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+// JSON that is safe inside an inline <script>: "<" can never close the tag, and
+// U+2028/2029 can never break the string literal.
+const safeJson = (v) => JSON.stringify(v).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+// Drama IDs from DramaBox are plain tokens; anything else is not a real drama.
+const VALID_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 // Server-renders /drama/:id by fetching the static page shell and injecting
 // real title/meta/OG/JSON-LD/episode-list text, so the page carries crawlable
@@ -121,14 +126,14 @@ async function renderDramaPage(request, env, bookId) {
     .map((c, i) => `<li class="${c.isLocked ? "locked" : ""}"><span>Episode ${i + 1}${c.title && c.title !== `Episode ${i + 1}` ? " — " + escapeHtml(c.title) : ""}</span><span class="lock-tag">${c.isLocked ? "Locked" : "Unlocked"}</span></li>`)
     .join("");
 
-  const seriesLd = JSON.stringify({
+  const seriesLd = safeJson({
     "@context": "https://schema.org", "@type": "CreativeWorkSeries", name: title, description,
     ...(ogImage ? { image: ogImage } : {}),
     ...(drama.genre?.length ? { genre: drama.genre } : {}),
     ...(totalEpisodes ? { numberOfEpisodes: totalEpisodes } : {}),
     url: canonical
   });
-  const breadcrumbLd = JSON.stringify({
+  const breadcrumbLd = safeJson({
     "@context": "https://schema.org", "@type": "BreadcrumbList",
     itemListElement: [
       { "@type": "ListItem", position: 1, name: "DramaShort", item: origin + "/" },
@@ -136,23 +141,35 @@ async function renderDramaPage(request, env, bookId) {
     ]
   });
 
-  html = html.replace(/<title>.*?<\/title>/, `<title>${escapeHtml(pageTitle)}</title>`);
-  html = html.replace(/<meta name="description" content=".*?">/, `<meta name="description" content="${escapeHtml(description)}">`);
-  html = html.replace(/<link rel="canonical" href=".*?">/, `<link rel="canonical" href="${escapeHtml(canonical)}">`);
-  html = html.replace(/<meta property="og:title" content=".*?">/, `<meta property="og:title" content="${escapeHtml(pageTitle)}">`);
-  html = html.replace(/<meta property="og:description" content=".*?">/, `<meta property="og:description" content="${escapeHtml(description)}">`);
-  html = html.replace(/<meta property="og:url" content=".*?">/, `<meta property="og:url" content="${escapeHtml(canonical)}">`);
-  if (ogImage) html = html.replace('<meta name="twitter:card" content="summary">', `<meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="${escapeHtml(ogImage)}">`);
-  html = html.replace("</head>", `<script type="application/ld+json">${seriesLd}</script><script type="application/ld+json">${breadcrumbLd}</script></head>`);
+  // Replacer functions (not strings) so "$&" / "$'" in third-party text is never
+  // interpreted as a replacement pattern.
+  const swap = (pattern, value) => { html = html.replace(pattern, () => value); };
 
-  html = html.replace("<body>", `<body class="watching">`);
-  html = html.replace('<section id="watch-page" class="watch-page" hidden>', '<section id="watch-page" class="watch-page">');
-  html = html.replace('<h1 id="watch-title"></h1>', `<h1 id="watch-title">${escapeHtml(title)}</h1>`);
-  html = html.replace('<p id="watch-tags" class="watch-tags"></p>', `<p id="watch-tags" class="watch-tags">${tagsHtml}</p>`);
-  html = html.replace('<p id="watch-description" class="watch-description"></p>', `<p id="watch-description" class="watch-description">${escapeHtml(drama.description || "")}</p>`);
-  html = html.replace('<span id="episode-count" class="count-pill"></span>', `<span id="episode-count" class="count-pill">${totalEpisodes} episodes</span>`);
-  html = html.replace('<ul id="episode-static-list" class="episode-static-list"></ul>', `<ul id="episode-static-list" class="episode-static-list">${episodeListHtml}</ul>`);
-  html = html.replace('<script src="/app.js?v=marquee-1" defer></script>', `<script>window.__SSR_DRAMA_ID__=${JSON.stringify(bookId)};</script><script src="/app.js?v=reelfren-catalogue-playback-4" defer></script>`);
+  swap(/<title>.*?<\/title>/, `<title>${escapeHtml(pageTitle)}</title>`);
+  swap(/<meta name="description" content=".*?">/, `<meta name="description" content="${escapeHtml(description)}">`);
+  swap(/<link rel="canonical" href=".*?">/, `<link rel="canonical" href="${escapeHtml(canonical)}">`);
+  swap(/<meta property="og:title" content=".*?">/, `<meta property="og:title" content="${escapeHtml(pageTitle)}">`);
+  swap(/<meta property="og:description" content=".*?">/, `<meta property="og:description" content="${escapeHtml(description)}">`);
+  swap(/<meta property="og:url" content=".*?">/, `<meta property="og:url" content="${escapeHtml(canonical)}">`);
+  swap(/<meta name="twitter:title" content=".*?">/, `<meta name="twitter:title" content="${escapeHtml(pageTitle)}">`);
+  swap(/<meta name="twitter:description" content=".*?">/, `<meta name="twitter:description" content="${escapeHtml(description)}">`);
+  if (ogImage) swap('<meta name="twitter:card" content="summary">', `<meta name="twitter:card" content="summary_large_image"><meta property="og:image" content="${escapeHtml(ogImage)}">`);
+  // A drama we could not load is a placeholder page: keep it out of the index.
+  if (!result) swap(/<meta name="robots" content=".*?">/, `<meta name="robots" content="noindex,follow">`);
+  // The homepage WebSite / FAQPage structured data describes the homepage, not a drama.
+  html = html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, "");
+  swap("</head>", `<script type="application/ld+json">${seriesLd}</script><script type="application/ld+json">${breadcrumbLd}</script></head>`);
+
+  swap("<body>", `<body class="watching">`);
+  swap('<section id="watch-page" class="watch-page" hidden>', '<section id="watch-page" class="watch-page">');
+  swap('<h1 id="watch-title"></h1>', `<h1 id="watch-title">${escapeHtml(title)}</h1>`);
+  swap('<p id="watch-tags" class="watch-tags"></p>', `<p id="watch-tags" class="watch-tags">${tagsHtml}</p>`);
+  swap('<p id="watch-description" class="watch-description"></p>', `<p id="watch-description" class="watch-description">${escapeHtml(drama.description || "")}</p>`);
+  swap('<span id="episode-count" class="count-pill"></span>', `<span id="episode-count" class="count-pill">${totalEpisodes} episodes</span>`);
+  swap('<ul id="episode-static-list" class="episode-static-list"></ul>', `<ul id="episode-static-list" class="episode-static-list">${episodeListHtml}</ul>`);
+  // Match app.js whatever its cache-busting version is (the old hard-coded string
+  // never matched, so the SSR id was never handed to the client).
+  html = html.replace(/<script src="(\/app\.js[^"]*)" defer><\/script>/, (_m, src) => `<script>window.__SSR_DRAMA_ID__=${safeJson(bookId)};</script><script src="${src}" defer></script>`);
 
   return new Response(html, { status: 200, headers: { "content-type": "text/html;charset=utf-8", "cache-control": "public, max-age=120" } });
 }
@@ -173,7 +190,7 @@ async function renderSitemap(origin) {
       if (urls.length > 300) break;
     }
   } catch { /* fall back to just the homepage entry below */ }
-  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="https://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${u}</loc></url>`).join("\n")}\n</urlset>`;
+  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${u}</loc></url>`).join("\n")}\n</urlset>`;
   return new Response(body, { status: 200, headers: { "content-type": "application/xml;charset=utf-8", "cache-control": "public, max-age=3600" } });
 }
 
@@ -185,7 +202,12 @@ export default {
     if (url.pathname === "/api/health") return json({ ok: true, service: "DramaShort API", provider: "DramaBox", integration: "DramaBox catalogue with ReelFren playback", authRequired: false, endpoints: ["catalog", "search", "detail", "episodes", "stream", "reelfren/stream"] });
     if (url.pathname === "/sitemap.xml") return renderSitemap(url.origin);
     const dramaMatch = url.pathname.match(/^\/drama\/([^/]+)\/?$/);
-    if (dramaMatch) return renderDramaPage(request, env, decodeURIComponent(dramaMatch[1]));
+    if (dramaMatch) {
+      let id = "";
+      try { id = decodeURIComponent(dramaMatch[1]); } catch { /* malformed escape */ }
+      if (!VALID_ID.test(id)) return new Response("Drama not found.", { status: 404, headers: { "content-type": "text/plain;charset=utf-8" } });
+      return renderDramaPage(request, env, id);
+    }
 
     const query = (url.searchParams.get("q") || "").trim();
     const bookId = (url.searchParams.get("id") || url.searchParams.get("bookId") || "").trim();
