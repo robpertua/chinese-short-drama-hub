@@ -2,7 +2,7 @@ const state={items:[],featured:[],shelves:[],genres:[],results:null,query:"",act
 let currentDramaId="",currentEpisodes=[],currentEpisodeIndex=-1;
 const $=s=>document.querySelector(s);
 const catalog=$("#catalog");
-const HOME_TITLE="DramaShort — Chinese Short Dramas, One Search Away";
+const HOME_TITLE="DramaShort | Chinese Short Dramas & Mini Drama Catalogue";
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const norm=v=>String(v??"").trim().toLowerCase();
 const truncate=(s,n)=>{s=String(s||"").replace(/\s+/g," ").trim();return s.length>n?s.slice(0,n-1).trimEnd()+"…":s};
@@ -282,13 +282,6 @@ function refreshEpisodeOptions(){
  select.innerHTML=currentEpisodes.map((v,i)=>{const locked=episodeLockedForSource(v);return '<option value="'+i+'" '+(locked?"disabled":"")+'>'+("Episode "+(i+1))+(v.title&&v.title!=="Episode "+(i+1)?" — "+esc(v.title):"")+(locked?" (Locked)":"")+"</option>"}).join("");
  select.disabled=!currentEpisodes.some(v=>!episodeLockedForSource(v));
 }
-function setPlaybackSource(source){
- currentSource=source==="reelfren"?"reelfren":"dramabox";
- $("#dramabox-button").setAttribute("aria-pressed",String(currentSource==="dramabox"));
- $("#reelfren-button").setAttribute("aria-pressed",String(currentSource==="reelfren"));
- if(currentEpisodeIndex>=0){const ep=currentEpisodes[currentEpisodeIndex];playEpisode(currentDramaId,Number(ep.number||currentEpisodeIndex+1),ep.title||("Episode "+(currentEpisodeIndex+1)),false)}
-}
-
 $("#quality-select").addEventListener("change",e=>{
  const q=currentQualityList[Number(e.target.value)];if(!q?.url)return;
  const v=$("#dramabox-video");if(!v)return;

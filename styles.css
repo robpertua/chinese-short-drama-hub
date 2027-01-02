@@ -237,7 +237,11 @@ h1,h2,h3{font-family:var(--display);font-weight:700;margin:0;letter-spacing:.2px
 .faq details[open] summary::after{content:"–"}
 .faq p{margin:0 0 16px;color:var(--muted);max-width:68ch;font-size:14.5px}
 
-body.watching #spotlight,body.watching .genre-rail-wrap,body.watching #browse,body.watching #how-it-works,body.watching #faq{display:none}
+/* Short SEO intro on the home page: readable, muted, and never shown on a watch page */
+.intro-copy p{margin:0 0 14px;color:var(--muted);max-width:78ch;font-size:15px;line-height:1.7}
+.intro-copy .section-heading{margin-bottom:14px}
+
+body.watching #spotlight,body.watching .genre-rail-wrap,body.watching #browse,body.watching #how-it-works,body.watching .intro-copy,body.watching #faq{display:none}
 body.watching .topbar nav{display:none}
 
 /* ---------- footer ---------- */
