@@ -38,6 +38,10 @@ async function nextPage(segments = [], query = "") {
     path = `/${DRAMABOX_LANG}`;
   } else if (segments[0] === "search") {
     path = `/${DRAMABOX_LANG}/search?${query || "page=1"}`;
+  } else if (segments[0] === "browse") {
+    // Paginated "Browse all" listing (12 dramas per page). Page 1 has no suffix.
+    const page = Math.max(1, Math.floor(Number(segments[1]) || 1));
+    path = page === 1 ? `/${DRAMABOX_LANG}/browse` : `/${DRAMABOX_LANG}/browse/0/${page}`;
   } else if (segments[0] === "movie" && segments[1]) {
     path = `/${DRAMABOX_LANG}/drama/${encodeURIComponent(segments[1])}`;
   } else if (segments[0] === "video" && segments[1] && segments[2]) {
@@ -174,24 +178,50 @@ async function renderDramaPage(request, env, bookId) {
   return new Response(html, { status: 200, headers: { "content-type": "text/html;charset=utf-8", "cache-control": "public, max-age=120" } });
 }
 
-// Dynamic sitemap: homepage plus every drama id we can currently see in
-// DramaBox's own latest/trending shelves (capped, since the catalogue is
-// paged upstream and this mirrors what's actually reachable from the site).
+// Every object in a page's data that looks like a drama (has bookId + bookName),
+// wherever it sits. The browse pages are not laid out like the homepage shelves,
+// so we search the whole structure instead of depending on one key name.
+function collectBooks(node, out = [], depth = 0) {
+  if (!node || typeof node !== "object" || depth > 8) return out;
+  if (Array.isArray(node)) { for (const x of node) collectBooks(x, out, depth + 1); return out; }
+  if (node.bookId && node.bookName) { out.push(node); return out; }
+  for (const value of Object.values(node)) collectBooks(value, out, depth + 1);
+  return out;
+}
+
+const SITEMAP_MAX_DRAMAS = 100;
+const SITEMAP_BROWSE_PAGES = 10; // 12 dramas per browse page; a few spare for overlap
+
+// Dynamic sitemap: the homepage, then up to SITEMAP_MAX_DRAMAS dramas. Titles
+// from DramaBox's homepage shelves (newest/trending) come first, then its
+// paginated browse listing fills the rest. If DramaBox is unreachable, whatever
+// did load is listed; the result is only cached when it has real dramas in it.
 async function renderSitemap(origin) {
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  const cacheKey = new Request(origin + "/sitemap.xml");
+  try { const hit = await cache?.match(cacheKey); if (hit) return hit; } catch { /* cache unavailable */ }
+
+  const sources = await Promise.allSettled([
+    nextPage([]).then((props) => [...(props.bigList || []), ...(props.smallData || []).flatMap((s) => s.items || [])]),
+    ...Array.from({ length: SITEMAP_BROWSE_PAGES }, (_, i) => nextPage(["browse", i + 1]).then((props) => collectBooks(props)))
+  ]);
+  const seen = new Set();
   const urls = [`${origin}/`];
-  try {
-    const props = await nextPage([]);
-    const shelves = props.smallData || [];
-    const books = [...(props.bigList || []), ...shelves.flatMap((s) => s.items || [])];
-    const seen = new Set();
-    for (const book of books) {
+  for (const source of sources) {
+    if (source.status !== "fulfilled") continue;
+    for (const book of source.value) {
       const item = normalizeBook(book);
-      if (item?.id && !seen.has(item.id)) { seen.add(item.id); urls.push(`${origin}/drama/${encodeURIComponent(item.id)}`); }
-      if (urls.length > 300) break;
+      if (!item?.id || !VALID_ID.test(item.id) || seen.has(item.id)) continue;
+      seen.add(item.id);
+      urls.push(`${origin}/drama/${encodeURIComponent(item.id)}`);
+      if (seen.size >= SITEMAP_MAX_DRAMAS) break;
     }
-  } catch { /* fall back to just the homepage entry below */ }
+    if (seen.size >= SITEMAP_MAX_DRAMAS) break;
+  }
   const body = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `<url><loc>${u}</loc></url>`).join("\n")}\n</urlset>`;
-  return new Response(body, { status: 200, headers: { "content-type": "application/xml;charset=utf-8", "cache-control": "public, max-age=3600" } });
+  const response = new Response(body, { status: 200, headers: { "content-type": "application/xml;charset=utf-8", "cache-control": "public, max-age=3600" } });
+  if (seen.size > 0) { try { await cache?.put(cacheKey, response.clone()); } catch { /* not cacheable here */ } }
+  return response;
 }
 
 // Server-renders "/" with a plain list of crawlable links to the dramas currently
